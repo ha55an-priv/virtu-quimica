@@ -47,5 +47,5 @@
     "sdkVersion": "58.0.0",
     "plugins": ["expo-secure-store"]
   },
-  "nota": "Ejecuci?n local real. Los tests de interfaz/transporte emplean mocks; no se ejecut? Android ni backend autenticado. No contiene logs crudos, cuentas o tokens."
+  "nota": "Ejecución local real. Los tests de interfaz/transporte emplean mocks; no se ejecutó Android ni backend autenticado. No contiene logs crudos, cuentas o tokens."
 }

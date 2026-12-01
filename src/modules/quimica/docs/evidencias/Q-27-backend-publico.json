@@ -1,7 +1,7 @@
 {
   "alcance": "Solo GET sin autenticación. No valida flujos positivos ni modifica datos.",
   "baseUrl": "https://backend-virtu.onrender.com/api",
-  "ejecutadoEnUtc": "2026-12-01T14:25:11.010Z",
+  "ejecutadoEnUtc": "2026-12-01T14:37:42.490Z",
   "pruebas": [
     {
       "id": "P01",
