@@ -6,6 +6,7 @@ import { spacing, typography } from '../../../config/theme';
 import { EducationCard, EducationScreen } from '../../../shared/components/EducationLayout';
 import RetroalimentacionRespuesta from '../components/RetroalimentacionRespuesta';
 import { obtenerPreguntaActual } from '../services/secuenciaCuestionario';
+import ResultadosCuestionarioScreen from './ResultadosCuestionarioScreen';
 
 const sinIntento = Object.freeze({ fase: 'vacio', intento: null, confirmadas: 0 });
 
@@ -124,8 +125,10 @@ export function VistaCuestionarioSecuencial({
   );
 }
 
-function CuestionarioConFlujo({ flujo }) {
+function CuestionarioConFlujo({ flujo, onVolver }) {
   const estado = useSyncExternalStore(flujo.suscribir, flujo.obtenerEstado, flujo.obtenerEstado);
+  const resultados = estado.fase === 'completado' ? flujo.obtenerFlujoResultados?.() : null;
+  if (resultados) return <ResultadosCuestionarioScreen flujo={resultados} onVolver={onVolver} />;
   return (
     <VistaCuestionarioSecuencial
       estado={estado}
@@ -136,8 +139,12 @@ function CuestionarioConFlujo({ flujo }) {
   );
 }
 
-export default function CuestionarioSecuencialScreen({ flujo }) {
-  return flujo ? <CuestionarioConFlujo flujo={flujo} /> : <VistaCuestionarioSecuencial />;
+export default function CuestionarioSecuencialScreen({ flujo, onVolver }) {
+  return flujo ? (
+    <CuestionarioConFlujo flujo={flujo} onVolver={onVolver} />
+  ) : (
+    <VistaCuestionarioSecuencial />
+  );
 }
 
 const styles = StyleSheet.create({
