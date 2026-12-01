@@ -1,10 +1,5 @@
 import { httpClient } from '../../../shared/services/httpClient';
-
-export function errorContratoResultados() {
-  const error = new Error('La API devolvió resultados o progreso con un contrato no reconocido.');
-  error.code = 'Q17_CONTRATO_INVALIDO';
-  return error;
-}
+import { errorContratoResultados, validarResultadoCuestionario } from './resultadoCuestionario';
 
 function validarId(id) {
   if (
@@ -38,7 +33,7 @@ export function crearServicioResultados(cliente = httpClient) {
       const respuesta = await cliente.post(`/intentos/${id}/finalizar`);
       const resultado = datosOficiales(respuesta.data);
       if (resultado.intentoId !== Number(id)) throw errorContratoResultados();
-      return resultado;
+      return validarResultadoCuestionario(resultado);
     },
 
     // El mapper de Q-13 omite estadoEstudiante; consultar el contrato original sin modificarlo.
