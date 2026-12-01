@@ -1,0 +1,280 @@
+/* global __dirname */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { test } = require('node:test');
+const babel = require('@babel/core');
+
+// Ejecuta los componentes reales de Q-16 y Q-17 con JSX transformado.
+// HTTP, suscripción React y primitivas nativas se simulan: no es una prueba en dispositivo.
+const modulos = Promise.all([
+  import('../services/secuenciaCuestionario.js'),
+  import('../services/flujoCuestionarioSecuencial.js'),
+  import('../services/cuestionarioConResultados.js'),
+  import('../__tests__/fixtures/cuestionarioSecuencial.mjs'),
+]);
+
+function cargarPantalla(secuencia) {
+  const cache = new Map();
+  const dependencias = {
+    react: { useSyncExternalStore: (_suscribir, snapshot) => snapshot() },
+    'react/jsx-runtime': require('react/jsx-runtime'),
+    'react-native': {
+      Text: 'Text',
+      View: 'View',
+      Pressable: 'Pressable',
+      ActivityIndicator: 'ActivityIndicator',
+      StyleSheet: { create: (styles) => styles },
+    },
+    '../../../config/theme': { spacing: { sm: 8, md: 16 }, typography: { body: 16, title: 24 } },
+    '../../../config/brandTheme': { brandColors: {}, brandRadius: { control: 12 } },
+    '../../../shared/components/EducationLayout': {
+      EducationCard: 'EducationCard',
+      EducationScreen: 'EducationScreen',
+      EducationHero: 'EducationHero',
+    },
+    '../services/secuenciaCuestionario': secuencia,
+  };
+  function cargar(filename) {
+    if (cache.has(filename)) return cache.get(filename);
+    const { code } = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
+      filename,
+      babelrc: false,
+      configFile: false,
+      plugins: [
+        ['@babel/plugin-transform-react-jsx', { runtime: 'automatic' }],
+        '@babel/plugin-transform-modules-commonjs',
+      ],
+    });
+    const sandbox = {
+      exports: {},
+      require: (name) => {
+        if (Object.hasOwn(dependencias, name)) return dependencias[name];
+        if (name.startsWith('.'))
+          return cargar(path.resolve(path.dirname(filename), name + '.jsx'));
+        throw new Error(`Dependencia no simulada: ${name}`);
+      },
+    };
+    vm.runInNewContext(code, sandbox, { filename });
+    cache.set(filename, sandbox.exports);
+    return sandbox.exports;
+  }
+  return cargar(path.join(__dirname, '../screens/CuestionarioSecuencialScreen.jsx')).default;
+}
+
+function nodos(elemento) {
+  if (Array.isArray(elemento)) return elemento.flatMap(nodos);
+  if (!elemento || typeof elemento !== 'object') return [];
+  if (typeof elemento.type === 'function') return nodos(elemento.type(elemento.props));
+  return [elemento, ...nodos(elemento.props?.children)];
+}
+function textos(tree) {
+  return nodos(tree)
+    .filter((n) => n.type === 'Text')
+    .map((n) => [n.props.children].flat().join(''))
+    .join('\n');
+}
+function radios(tree) {
+  return nodos(tree).filter((n) => n.type === 'Pressable' && n.props.accessibilityRole === 'radio');
+}
+function boton(tree, label) {
+  return nodos(tree).find((n) => n.type === 'Pressable' && n.props.accessibilityLabel === label);
+}
+
+async function preparar({ respuesta, integrado = false, cambiosIntento, ...servicios } = {}) {
+  const [
+    secuencia,
+    { crearFlujoCuestionarioSecuencial },
+    { crearCuestionarioConResultados },
+    fixtures,
+  ] = await modulos;
+  const intento = fixtures.crearIntentoMock();
+  cambiosIntento?.(intento);
+  const responder =
+    respuesta ??
+    (async (_id, body) =>
+      fixtures.crearConfirmacionMock(
+        intento,
+        intento.data.preguntas.findIndex((p) => p.id === body.preguntaId),
+      ));
+  const flujo = (integrado ? crearCuestionarioConResultados : crearFlujoCuestionarioSecuencial)({
+    intento,
+    responder,
+    ...servicios,
+  });
+  const Pantalla = cargarPantalla(secuencia);
+  return { flujo, Pantalla, intento, render: (props = {}) => Pantalla({ flujo, ...props }) };
+}
+
+test('sin intento no muestra preguntas ni habilita envíos ficticios', async () => {
+  const [secuencia] = await modulos;
+  const Pantalla = cargarPantalla(secuencia);
+  const tree = Pantalla({});
+  assert.match(textos(tree), /No hay un intento/);
+  assert.equal(radios(tree).length, 0);
+  assert.equal(boton(tree, 'Enviar respuesta'), undefined);
+});
+
+test('primera pregunta visible, cuatro alternativas y progreso de cero confirmadas', async () => {
+  const { render } = await preparar();
+  const tree = render();
+  assert.match(textos(tree), /Pregunta 1 de 5/);
+  assert.match(textos(tree), /Pregunta simulada 1/);
+  assert.doesNotMatch(textos(tree), /Pregunta simulada 2/);
+  assert.equal(radios(tree).length, 4);
+  assert.equal(
+    nodos(tree).find((n) => n.props?.accessibilityRole === 'progressbar').props.accessibilityValue
+      .now,
+    0,
+  );
+  assert.equal(boton(tree, 'Enviar respuesta').props.disabled, true);
+  assert.equal(boton(tree, 'Siguiente'), undefined);
+});
+
+test('selección real del handler visual habilita Enviar y marca la alternativa elegida', async () => {
+  const { render, flujo } = await preparar();
+  radios(render())[2].props.onPress();
+  assert.equal(flujo.obtenerEstado().seleccionId, 102);
+  assert.equal(radios(render())[2].props.accessibilityState.checked, true);
+  assert.equal(boton(render(), 'Enviar respuesta').props.disabled, false);
+});
+
+test('no revela soluciones ni indicadores de corrección antes del envío', async () => {
+  const { render } = await preparar({
+    cambiosIntento: (p) => {
+      p.data.preguntas[0].solucion = 'Solución anticipada secreta de prueba';
+      p.data.preguntas[0].opciones[0].esCorrecta = true;
+    },
+  });
+  assert.doesNotMatch(
+    textos(render()),
+    /Solución anticipada|Opción correcta:|Respuesta correcta|Respuesta incorrecta/,
+  );
+});
+
+test('envío pendiente bloquea alternativas, muestra carga y no habilita Siguiente', async () => {
+  let resolver;
+  const espera = new Promise((resolve) => {
+    resolver = resolve;
+  });
+  const { render, flujo, intento } = await preparar({ respuesta: () => espera });
+  radios(render())[0].props.onPress();
+  const enviar = boton(render(), 'Enviar respuesta');
+  enviar.props.onPress();
+  enviar.props.onPress();
+  assert.ok(radios(render()).every((r) => r.props.disabled));
+  assert.equal(boton(render(), 'Enviar respuesta').props.disabled, true);
+  assert.ok(nodos(render()).some((n) => n.type === 'ActivityIndicator'));
+  assert.equal(boton(render(), 'Siguiente'), undefined);
+  const [, , , fixtures] = await modulos;
+  resolver(fixtures.crearConfirmacionMock(intento, 0));
+  await flujo.enviar();
+});
+
+test('confirmación muestra retroalimentación real y mantiene selección bloqueada', async () => {
+  const { render, flujo } = await preparar();
+  radios(render())[0].props.onPress();
+  boton(render(), 'Enviar respuesta').props.onPress();
+  await flujo.enviar();
+  assert.match(textos(render()), /Respuesta incorrecta/);
+  assert.match(textos(render()), /Explicación simulada del servidor/);
+  assert.match(textos(render()), /Opción correcta: Alternativa simulada 1-2/);
+  assert.ok(radios(render()).every((r) => r.props.disabled));
+  assert.equal(boton(render(), 'Enviar respuesta'), undefined);
+  assert.ok(boton(render(), 'Siguiente'));
+});
+
+test('doble Siguiente no salta preguntas y el feedback previo desaparece', async () => {
+  const { render, flujo } = await preparar();
+  radios(render())[0].props.onPress();
+  await flujo.enviar();
+  const siguiente = boton(render(), 'Siguiente');
+  siguiente.props.onPress();
+  siguiente.props.onPress();
+  assert.match(textos(render()), /Pregunta 2 de 5/);
+  assert.match(textos(render()), /Pregunta simulada 2/);
+  assert.doesNotMatch(textos(render()), /Explicación simulada|Pregunta simulada 1/);
+  assert.equal(radios(render()).length, 4);
+  assert.equal(boton(render(), 'Enviar respuesta').props.disabled, true);
+});
+
+test('fallo de red no muestra confirmación ni ofrece reenvío o avance', async () => {
+  const { render, flujo } = await preparar({
+    respuesta: async () => {
+      throw new Error('Mock red');
+    },
+  });
+  radios(render())[0].props.onPress();
+  await flujo.enviar();
+  assert.match(textos(render()), /No se pudo verificar el envío/);
+  assert.doesNotMatch(textos(render()), /Respuesta correcta|Respuesta incorrecta/);
+  assert.equal(boton(render(), 'Siguiente'), undefined);
+  assert.equal(boton(render(), 'Enviar respuesta'), undefined);
+  assert.ok(radios(render()).every((r) => r.props.disabled));
+});
+
+test('cinco respuestas pasan a la pantalla real Q-17 y un único cierre actualiza la lección', async () => {
+  let cierres = 0;
+  const fresco = { id: 27, estadoEstudiante: 'ESTUDIADO' };
+  const { render, flujo } = await preparar({
+    integrado: true,
+    finalizar: async (id) => {
+      cierres++;
+      return { intentoId: id, aciertos: 4, totalPreguntas: 5, calificacion: 6, aprobado: true };
+    },
+    consultarLeccion: async () => fresco,
+  });
+  for (let i = 0; i < 5; i++) {
+    radios(render())[0].props.onPress();
+    boton(render(), 'Enviar respuesta').props.onPress();
+    await flujo.enviar();
+    assert.equal(boton(render(), 'Ver resultados') !== undefined, i === 4);
+    boton(render(), i === 4 ? 'Ver resultados' : 'Siguiente').props.onPress();
+  }
+  assert.equal(radios(render()).length, 0);
+  assert.ok(boton(render(), 'Finalizar cuestionario'));
+  assert.equal(cierres, 0);
+  const cerrar = boton(render(), 'Finalizar cuestionario');
+  cerrar.props.onPress();
+  cerrar.props.onPress();
+  await flujo.obtenerFlujoResultados().finalizar();
+  assert.equal(cierres, 1);
+  assert.match(textos(render()), /4\/5/);
+  assert.match(textos(render()), /Aprobado/);
+  let recibido;
+  const onVolver = (leccion) => {
+    recibido = leccion;
+  };
+  boton(render({ onVolver }), 'Volver a la lección').props.onPress();
+  await flujo.obtenerFlujoResultados().volverALeccion(onVolver);
+  assert.equal(recibido, fresco);
+});
+
+test('si no llega corrección muestra confirmación sin inventar correcto o incorrecto', async () => {
+  const [, , , fixtures] = await modulos;
+  const intento = fixtures.crearIntentoMock();
+  const { render, flujo } = await preparar({
+    respuesta: async () =>
+      fixtures.crearConfirmacionMock(intento, 0, {
+        esCorrecta: undefined,
+        opcionCorrectaId: undefined,
+        explicacion: undefined,
+      }),
+  });
+  radios(render())[0].props.onPress();
+  await flujo.enviar();
+  assert.match(textos(render()), /Respuesta confirmada/);
+  assert.doesNotMatch(textos(render()), /Respuesta correcta|Respuesta incorrecta|Opción correcta:/);
+});
+
+test('contrato incompleto presenta error y no fabrica preguntas faltantes', async () => {
+  const { render } = await preparar({
+    cambiosIntento: (p) => {
+      p.data.preguntas.pop();
+    },
+  });
+  assert.match(textos(render()), /no contiene las cinco preguntas/);
+  assert.equal(radios(render()).length, 0);
+  assert.equal(boton(render(), 'Enviar respuesta'), undefined);
+});
