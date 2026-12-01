@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { brandColors, brandRadius } from '../../../config/brandTheme';
@@ -151,7 +152,28 @@ export function VistaResultadosCuestionario({ estado = sinResultados, onFinaliza
   );
 }
 
-export default VistaResultadosCuestionario;
+function ResultadosConFlujo({ flujo, onVolver }) {
+  const estado = useSyncExternalStore(flujo.suscribir, flujo.obtenerEstado, flujo.obtenerEstado);
+  return (
+    <VistaResultadosCuestionario
+      estado={estado}
+      onFinalizar={() => void flujo.finalizar()}
+      onVolver={
+        typeof onVolver === 'function' ? () => void flujo.volverALeccion(onVolver) : undefined
+      }
+    />
+  );
+}
+
+// Q-15/Q-16 aún no están integradas. El dueño del intento suministra una instancia estable.
+// No se crean ni se finalizan intentos al montar esta pantalla.
+export default function ResultadosCuestionarioScreen({ flujo, onVolver }) {
+  return flujo ? (
+    <ResultadosConFlujo flujo={flujo} onVolver={onVolver} />
+  ) : (
+    <VistaResultadosCuestionario />
+  );
+}
 
 const styles = StyleSheet.create({
   status: { alignItems: 'center', gap: spacing.sm, padding: spacing.md },
