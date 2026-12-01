@@ -1,0 +1,147 @@
+function idValido(valor) {
+  return Number.isSafeInteger(valor) && valor > 0;
+}
+
+function textoValido(valor) {
+  return typeof valor === 'string' && valor.trim().length > 0;
+}
+
+export function errorContratoSecuencia(
+  mensaje = 'La respuesta recibida no tiene el formato esperado.',
+) {
+  const error = new Error(mensaje);
+  error.code = 'Q16_CONTRATO_INVALIDO';
+  return error;
+}
+
+/** Entrada: cuerpo original del POST de inicio, suministrado por Q-15. No inicia intentos. */
+export function validarIntentoSecuencial(payload) {
+  const datos = payload?.data;
+  if (
+    payload?.status !== 'success' ||
+    !idValido(datos?.intentoId) ||
+    !idValido(datos?.leccion?.id)
+  ) {
+    throw errorContratoSecuencia('No se recibió un intento y una lección válidos.');
+  }
+  if (
+    datos.totalPreguntas !== 5 ||
+    !Array.isArray(datos.preguntas) ||
+    datos.preguntas.length !== 5
+  ) {
+    throw errorContratoSecuencia(
+      'El cuestionario recibido no contiene las cinco preguntas requeridas.',
+    );
+  }
+  const ids = new Set();
+  const preguntas = datos.preguntas.map((pregunta) => {
+    if (
+      !idValido(pregunta?.id) ||
+      ids.has(pregunta.id) ||
+      !textoValido(pregunta.enunciado) ||
+      !Array.isArray(pregunta.opciones) ||
+      pregunta.opciones.length !== 4
+    ) {
+      throw errorContratoSecuencia(
+        'Cada pregunta debe tener un identificador único y cuatro alternativas.',
+      );
+    }
+    ids.add(pregunta.id);
+    const opcionesIds = new Set();
+    const opciones = pregunta.opciones.map((opcion) => {
+      if (!idValido(opcion?.id) || opcionesIds.has(opcion.id) || !textoValido(opcion.texto)) {
+        throw errorContratoSecuencia('Se recibió una alternativa inválida o duplicada.');
+      }
+      opcionesIds.add(opcion.id);
+      // Lista permitida: nunca copiar soluciones ni indicadores de corrección antes del envío.
+      return Object.freeze({ id: opcion.id, texto: opcion.texto });
+    });
+    return Object.freeze({
+      id: pregunta.id,
+      enunciado: pregunta.enunciado,
+      opciones: Object.freeze(opciones),
+    });
+  });
+  return Object.freeze({
+    intentoId: datos.intentoId,
+    leccionId: datos.leccion.id,
+    totalPreguntas: datos.totalPreguntas,
+    preguntas: Object.freeze(preguntas),
+  });
+}
+
+export function crearEstadoSecuencia(payload) {
+  const inicial = { indice: 0, seleccionId: null, confirmadas: 0, confirmacion: null, error: null };
+  try {
+    return Object.freeze({
+      ...inicial,
+      fase: 'pregunta',
+      intento: validarIntentoSecuencial(payload),
+    });
+  } catch (error) {
+    return Object.freeze({ ...inicial, fase: 'error', intento: null, error: error.message });
+  }
+}
+
+export function obtenerPreguntaActual(estado) {
+  return estado.intento?.preguntas[estado.indice] ?? null;
+}
+
+export function validarConfirmacionSecuencial(payload, estado) {
+  const datos = payload?.data;
+  if (
+    payload?.status !== 'success' ||
+    datos?.preguntaId !== obtenerPreguntaActual(estado)?.id ||
+    datos?.totalPreguntas !== 5 ||
+    datos?.respuestasConfirmadas !== estado.indice + 1
+  ) {
+    throw errorContratoSecuencia('No se pudo verificar la confirmación de la pregunta actual.');
+  }
+  return Object.freeze({
+    preguntaId: datos.preguntaId,
+    totalPreguntas: datos.totalPreguntas,
+    respuestasConfirmadas: datos.respuestasConfirmadas,
+  });
+}
+
+/** Transiciones internas. La interfaz solo usa seleccionar, enviar y siguiente del controlador. */
+export function reducirSecuencia(estado, accion) {
+  const pregunta = obtenerPreguntaActual(estado);
+  const cambiar = (datos) => Object.freeze({ ...estado, ...datos });
+  switch (accion.tipo) {
+    case 'seleccionar':
+      return estado.fase === 'pregunta' &&
+        pregunta.opciones.some((opcion) => opcion.id === accion.id)
+        ? cambiar({ seleccionId: accion.id })
+        : estado;
+    case 'enviar':
+      return estado.fase === 'pregunta' && estado.seleccionId !== null
+        ? cambiar({ fase: 'enviando', error: null })
+        : estado;
+    case 'confirmar': {
+      if (estado.fase !== 'enviando') return estado;
+      const confirmacion = validarConfirmacionSecuencial(accion.payload, estado);
+      return cambiar({
+        fase: 'confirmada',
+        confirmadas: confirmacion.respuestasConfirmadas,
+        confirmacion,
+      });
+    }
+    case 'fallo':
+      return estado.fase === 'enviando'
+        ? cambiar({ fase: 'incierto', error: accion.mensaje })
+        : estado;
+    case 'siguiente':
+      if (estado.fase !== 'confirmada') return estado;
+      return estado.indice === 4
+        ? cambiar({ fase: 'completado' })
+        : cambiar({
+            fase: 'pregunta',
+            indice: estado.indice + 1,
+            seleccionId: null,
+            confirmacion: null,
+          });
+    default:
+      return estado;
+  }
+}
