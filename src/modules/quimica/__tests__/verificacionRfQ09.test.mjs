@@ -13,7 +13,9 @@ import {
 import { notificarSeleccion } from '../services/catalogoIntegration.js';
 import { normalizarElemento } from '../services/validacionElementos.js';
 
-const json = JSON.parse(fs.readFileSync(new URL('../data/elementosQuimicos.json', import.meta.url), 'utf8'));
+const json = JSON.parse(
+  fs.readFileSync(new URL('../data/elementosQuimicos.json', import.meta.url), 'utf8'),
+);
 const RUTA = 'FichaElemento';
 
 test('selección: cada elemento navega con su id y la ficha lo recupera idéntico (por id y por símbolo)', () => {
@@ -24,8 +26,16 @@ test('selección: cada elemento navega con su id y la ficha lo recupera idéntic
     assert.equal(notificarSeleccion(el, undefined, navigation, RUTA), 'navigation');
     assert.deepEqual(llamada, { ruta: RUTA, params: { elementoId: el.id } });
 
-    assert.deepEqual(obtenerElementoPorIdOSimbolo(llamada.params.elementoId), el, `${el.simbolo}: difiere por id`);
-    assert.deepEqual(obtenerElementoPorIdOSimbolo(el.simbolo.toLowerCase()), el, `${el.simbolo}: difiere por símbolo`);
+    assert.deepEqual(
+      obtenerElementoPorIdOSimbolo(llamada.params.elementoId),
+      el,
+      `${el.simbolo}: difiere por id`,
+    );
+    assert.deepEqual(
+      obtenerElementoPorIdOSimbolo(el.simbolo.toLowerCase()),
+      el,
+      `${el.simbolo}: difiere por símbolo`,
+    );
   }
 });
 
@@ -35,7 +45,10 @@ test('selección: el callback tiene prioridad y recibe solo el elemento; sin han
   let navegado = false;
   const navigation = { navigate: () => (navegado = true) };
 
-  assert.equal(notificarSeleccion(primero, (e) => (recibido = e), navigation, RUTA), 'callback');
+  assert.equal(
+    notificarSeleccion(primero, (e) => (recibido = e), navigation, RUTA),
+    'callback',
+  );
   assert.deepEqual(recibido, primero);
   assert.equal(navegado, false);
 
@@ -43,11 +56,16 @@ test('selección: el callback tiene prioridad y recibe solo el elemento; sin han
   assert.equal(notificarSeleccion(primero, undefined, {}, RUTA), 'none');
 });
 
-test('opcionales reales: He, Be y F no traen ejemploOpcional; todos traen clasificación y descripción', () => {
-  const sinEjemplo = ['He', 'Be', 'F'];
+test('los ejemplos opcionales presentes son texto válido; no se exigen a los 118 registros', () => {
   for (const el of obtenerElementosQuimicos()) {
-    assert.equal('ejemploOpcional' in el, !sinEjemplo.includes(el.simbolo), `${el.simbolo}: ejemploOpcional inesperado`);
-    assert.ok(el.clasificacion && el.descripcion, `${el.simbolo}: falta clasificación o descripción`);
+    if ('ejemploOpcional' in el) {
+      assert.equal(typeof el.ejemploOpcional, 'string');
+      assert.ok(el.ejemploOpcional.trim(), `${el.simbolo}: ejemploOpcional vacío`);
+    }
+    assert.ok(
+      el.clasificacion && el.descripcion,
+      `${el.simbolo}: falta clasificación o descripción`,
+    );
   }
 });
 
@@ -64,17 +82,30 @@ test('errores: ids inexistentes y registros inválidos devuelven null sin lanzar
     assert.doesNotThrow(() => obtenerElementoPorIdOSimbolo(id));
     assert.equal(obtenerElementoPorIdOSimbolo(id), null, `id ${JSON.stringify(id)} debió dar null`);
   }
-  for (const malo of [null, undefined, [], 'x', 42, {}, { id: 'a' }, { id: 1, nombre: 'X', simbolo: 'X', numeroAtomico: '6' }]) {
+  for (const malo of [
+    null,
+    undefined,
+    [],
+    'x',
+    42,
+    {},
+    { id: 'a' },
+    { id: 1, nombre: 'X', simbolo: 'X', numeroAtomico: '6' },
+  ]) {
     assert.doesNotThrow(() => normalizarElemento(malo));
     assert.equal(normalizarElemento(malo).elemento, null);
   }
 });
 
-test('alcance honesto: completo=false, total coincide, sin ficticios y verificación coherente', () => {
+test('alcance completo: 118 registros, total coherente, sin ficticios y verificación declarada', () => {
   const { metadata, elementos } = json;
-  assert.equal(metadata.completo, false);
+  assert.equal(metadata.completo, true);
+  assert.equal(elementos.length, 118);
   assert.equal(metadata.totalElementos, elementos.length);
-  assert.equal(elementos.some((e) => /ficticio|mínimo/i.test(e.nombre)), false);
+  assert.equal(
+    elementos.some((e) => /ficticio|mínimo/i.test(e.nombre)),
+    false,
+  );
 
   const v = metadata.verificacion;
   if (v.estado !== 'pendiente-contraste-manual') {
