@@ -97,10 +97,22 @@ export function validarConfirmacionSecuencial(payload, estado) {
   ) {
     throw errorContratoSecuencia('No se pudo verificar la confirmación de la pregunta actual.');
   }
+  const opciones = obtenerPreguntaActual(estado).opciones;
+  if (
+    (datos.esCorrecta !== undefined && typeof datos.esCorrecta !== 'boolean') ||
+    (datos.explicacion != null && typeof datos.explicacion !== 'string') ||
+    (datos.opcionCorrectaId !== undefined &&
+      !opciones.some((opcion) => opcion.id === datos.opcionCorrectaId))
+  ) {
+    throw errorContratoSecuencia('La retroalimentación recibida no corresponde a esta pregunta.');
+  }
   return Object.freeze({
     preguntaId: datos.preguntaId,
     totalPreguntas: datos.totalPreguntas,
     respuestasConfirmadas: datos.respuestasConfirmadas,
+    esCorrecta: datos.esCorrecta,
+    explicacion: datos.explicacion ?? null,
+    opcionCorrectaId: datos.opcionCorrectaId,
   });
 }
 

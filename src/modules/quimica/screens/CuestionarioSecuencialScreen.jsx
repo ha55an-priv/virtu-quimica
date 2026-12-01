@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { brandColors, brandRadius } from '../../../config/brandTheme';
 import { spacing, typography } from '../../../config/theme';
 import { EducationCard, EducationScreen } from '../../../shared/components/EducationLayout';
+import RetroalimentacionRespuesta from '../components/RetroalimentacionRespuesta';
 import { obtenerPreguntaActual } from '../services/secuenciaCuestionario';
 
 const sinIntento = Object.freeze({ fase: 'vacio', intento: null, confirmadas: 0 });
@@ -99,9 +100,7 @@ export function VistaCuestionarioSecuencial({
           ) : null}
           {estado.fase === 'confirmada' ? (
             <>
-              <Text accessibilityLiveRegion="polite" style={styles.body}>
-                Respuesta confirmada.
-              </Text>
+              <RetroalimentacionRespuesta confirmacion={estado.confirmacion} pregunta={pregunta} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={estado.indice === 4 ? 'Ver resultados' : 'Siguiente'}
