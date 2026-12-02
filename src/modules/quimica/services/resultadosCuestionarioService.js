@@ -1,16 +1,6 @@
 import { httpClient } from '../../../shared/services/httpClient';
+import { validarIdAcademico as validarId } from './identificadorAcademico';
 import { errorContratoResultados, validarResultadoCuestionario } from './resultadoCuestionario';
-
-function validarId(id) {
-  if (
-    !['number', 'string'].includes(typeof id) ||
-    !/^[1-9]\d*$/.test(String(id)) ||
-    !Number.isSafeInteger(Number(id))
-  ) {
-    throw new TypeError('Se requiere un identificador entero positivo.');
-  }
-  return String(id);
-}
 
 function datosOficiales(payload) {
   if (
