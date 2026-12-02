@@ -11,14 +11,15 @@ export {
   obtenerErroresElemento,
 } from './services/elementoContract';
 
-export {
-  InicioDocenteScreen,
-  InicioEstudianteScreen,
-} from './screens/PlaceholderScreens';
+export { InicioDocenteScreen, InicioEstudianteScreen } from './screens/PlaceholderScreens';
 
 export { default as CatalogoScreen } from './screens/CatalogoConFichaScreen';
-export { default as FichaElementoScreen, default as FichaElemento } from './screens/FichaElementoScreen';
+export {
+  default as FichaElementoScreen,
+  default as FichaElemento,
+} from './screens/FichaElementoScreen';
 export { default as UnidadesLeccionesScreen } from './screens/UnidadesLeccionesScreen';
+export { default as RendimientoEstudianteScreen } from './screens/RendimientoEstudianteScreen';
 
 export function QuimicaHomeScreen() {
   return (

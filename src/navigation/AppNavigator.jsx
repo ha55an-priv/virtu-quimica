@@ -10,6 +10,7 @@ import {
   FichaElementoScreen,
   InicioDocenteScreen,
   InicioEstudianteScreen,
+  RendimientoEstudianteScreen,
   UnidadesLeccionesScreen,
 } from '../modules/quimica';
 import { QUIMICA_ROUTES } from '../modules/quimica/routes';
@@ -107,6 +108,14 @@ export default function AppNavigator() {
         component={UnidadesLeccionesScreen}
         options={{ title: 'Unidades y lecciones' }}
       />
+      {session.profile.rol === ROLES.docente && (
+        <Stack.Screen
+          name={QUIMICA_ROUTES.rendimientoEstudiante}
+          options={{ title: 'Rendimiento del estudiante' }}
+        >
+          {(props) => <RendimientoEstudianteScreen {...props} rol={session.profile.rol} />}
+        </Stack.Screen>
+      )}
       <Stack.Screen
         name={QUIMICA_ROUTES.catalogo}
         component={CatalogoScreen}
