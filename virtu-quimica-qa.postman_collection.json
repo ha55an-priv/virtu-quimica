@@ -1,0 +1,882 @@
+{
+  "info": {
+    "name": "Virtu Química — cuestionarios QA",
+    "description": "Ejecutar manualmente, tras autorización y en un entorno QA confirmado. No usar Collection Runner. Configurar baseUrl con /api y tokens/credenciales solo en variables privadas. Comprobar duplicados antes de cada alta. Detenerse ante una escritura incierta.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "contenidoId",
+      "value": ""
+    },
+    {
+      "key": "unidadId",
+      "value": ""
+    },
+    {
+      "key": "leccionOriginalId",
+      "value": ""
+    },
+    {
+      "key": "leccion1Id",
+      "value": ""
+    },
+    {
+      "key": "leccion2Id",
+      "value": ""
+    },
+    {
+      "key": "cuestionario1Id",
+      "value": ""
+    },
+    {
+      "key": "cuestionario2Id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Inventario y unidad",
+      "item": [
+        {
+          "name": "Autenticar docente solo tras autorización",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usuario}}\",\n  \"password\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verificar rol docente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inventariar Química",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/contenidos/quimica",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comprobar lección original",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccionOriginalId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear unidad QA si no existe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/unidades",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenidoId\": {{contenidoId}},\n  \"titulo\": \"QA Química — Enlaces y polaridad\",\n  \"descripcion\": \"Unidad de pruebas funcionales sobre enlaces, electronegatividad y polaridad.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Obtener ID de la unidad",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/contenidos/quimica",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. QA Química — Modelos de enlace iónico y covalente",
+      "item": [
+        {
+          "name": "Crear lección si no existe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/lecciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadId\": {{unidadId}},\n  \"titulo\": \"QA Química — Modelos de enlace iónico y covalente\",\n  \"definicion\": \"En el modelo iónico, la transferencia de electrones forma cationes y aniones. Perder electrones produce un catión y ganarlos produce un anión. La atracción entre cargas opuestas mantiene unidos los iones de una red cristalina. En un enlace covalente los átomos comparten pares de electrones. Si atraen el par por igual, el enlace es covalente no polar.\",\n  \"ejemplo\": \"Para modelar la formación del NaCl, el sodio pierde un electrón y se convierte en Na⁺; el cloro lo gana y forma Cl⁻. En H₂ los dos átomos comparten un par con igual atracción.\",\n  \"orden\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Obtener ID de la lección",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/contenidos/quimica",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comprobar que la lección no tiene cuestionario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccion1Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear y asociar cuestionario",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leccionId\": {{leccion1Id}},\n  \"tiempoLimiteSegundos\": 300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Obtener cuestionarioId de la lección",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccion1Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario1Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Qué resulta cuando un átomo neutro pierde un electrón?\",\n  \"orden\": 1,\n  \"opciones\": [\n    {\n      \"texto\": \"Un anión\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Un catión\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"El átomo pierde carga negativa y se convierte en catión.\"\n    },\n    {\n      \"texto\": \"Un neutrón\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Un átomo neutro\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario1Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Qué mantiene unidos a Na⁺ y Cl⁻ en la red cristalina?\",\n  \"orden\": 2,\n  \"opciones\": [\n    {\n      \"texto\": \"La repulsión entre cargas opuestas\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Un par compartido por igual entre los iones\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"La atracción electrostática\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"Los iones de carga opuesta se atraen electrostáticamente.\"\n    },\n    {\n      \"texto\": \"La ausencia de cargas eléctricas\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 3",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario1Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Qué ocurre con los electrones en un enlace covalente?\",\n  \"orden\": 3,\n  \"opciones\": [\n    {\n      \"texto\": \"Se comparten pares electrónicos\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"Los átomos comparten uno o más pares electrónicos.\"\n    },\n    {\n      \"texto\": \"Cada átomo pierde todos sus electrones\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Se convierten en protones\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Dejan de ser atraídos por los átomos\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 4",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario1Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Qué carga adquiere el cloro al ganar un electrón en el ejemplo?\",\n  \"orden\": 4,\n  \"opciones\": [\n    {\n      \"texto\": \"+2\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"+1\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"0\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"−1\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"Ganar un electrón produce una carga neta de −1.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 5",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario1Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Por qué el enlace de H₂ es covalente no polar?\",\n  \"orden\": 5,\n  \"opciones\": [\n    {\n      \"texto\": \"Un hidrógeno transfiere el electrón al otro\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Ambos átomos atraen por igual el par compartido\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"Los dos hidrógenos atraen por igual el par compartido.\"\n    },\n    {\n      \"texto\": \"Forma una red de iones\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"El enlace carece de electrones\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. QA Química — Electronegatividad y polaridad molecular",
+      "item": [
+        {
+          "name": "Crear lección si no existe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/lecciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadId\": {{unidadId}},\n  \"titulo\": \"QA Química — Electronegatividad y polaridad molecular\",\n  \"definicion\": \"La electronegatividad mide la tendencia de un átomo a atraer electrones compartidos. Si uno los atrae más, el enlace puede ser polar: el átomo que los atrae más presenta carga parcial negativa (δ−). La polaridad molecular depende de los dipolos de enlace y de la geometría. Dos dipolos iguales y opuestos se cancelan. En el agua, la forma angular impide la cancelación.\",\n  \"ejemplo\": \"En HCl, el cloro atrae más el par y presenta δ−. El CO₂ es lineal y sus dos dipolos C–O se cancelan. En H₂O los enlaces O–H son polares y la geometría angular produce un dipolo neto.\",\n  \"orden\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Obtener ID de la lección",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/contenidos/quimica",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comprobar que la lección no tiene cuestionario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccion2Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear y asociar cuestionario",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leccionId\": {{leccion2Id}},\n  \"tiempoLimiteSegundos\": 300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Obtener cuestionarioId de la lección",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccion2Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario2Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Qué describe la electronegatividad?\",\n  \"orden\": 1,\n  \"opciones\": [\n    {\n      \"texto\": \"La cantidad de neutrones\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"El número total de enlaces de una molécula\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"La tendencia a atraer electrones compartidos\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"Describe la tendencia a atraer los electrones compartidos en un enlace.\"\n    },\n    {\n      \"texto\": \"La facilidad de romper cualquier enlace\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario2Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"En HCl, ¿qué átomo presenta carga parcial negativa?\",\n  \"orden\": 2,\n  \"opciones\": [\n    {\n      \"texto\": \"El cloro\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"El cloro atrae más los electrones del enlace.\"\n    },\n    {\n      \"texto\": \"El hidrógeno\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Ambos por igual\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Ninguno\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 3",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario2Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Por qué el CO₂ carece de dipolo neto?\",\n  \"orden\": 3,\n  \"opciones\": [\n    {\n      \"texto\": \"Todos sus enlaces son iónicos\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Tiene geometría angular\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Sus dipolos apuntan en el mismo sentido\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Sus dipolos iguales y opuestos se cancelan\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"Su geometría lineal hace que sus dipolos iguales y opuestos se cancelen.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 4",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario2Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Qué geometría del H₂O impide que se cancelen los dipolos O–H?\",\n  \"orden\": 4,\n  \"opciones\": [\n    {\n      \"texto\": \"Lineal\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Angular\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"En una geometría angular, los dipolos O–H no son opuestos.\"\n    },\n    {\n      \"texto\": \"Trigonal plana\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Octaédrica\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agregar pregunta 5",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/cuestionarios/{{cuestionario2Id}}/preguntas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{docenteToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enunciado\": \"¿Qué se necesita considerar para determinar la polaridad molecular?\",\n  \"orden\": 5,\n  \"opciones\": [\n    {\n      \"texto\": \"Solo la cantidad de átomos\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Solo el átomo más pesado\",\n      \"esCorrecta\": false\n    },\n    {\n      \"texto\": \"Los dipolos de enlace y la geometría molecular\",\n      \"esCorrecta\": true,\n      \"explicacion\": \"La geometría determina cómo se combinan los dipolos de los enlaces.\"\n    },\n    {\n      \"texto\": \"Solo el elemento central\",\n      \"esCorrecta\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Verificación como estudiante",
+      "item": [
+        {
+          "name": "Autenticar estudiante solo tras autorización",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usuario}}\",\n  \"password\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verificar rol estudiante",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{estudianteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar árbol de Química",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/contenidos/quimica",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{estudianteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar detalle 1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccion1Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{estudianteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar detalle 2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccion2Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{estudianteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historial del cuestionario 1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuestionarios/{{cuestionario1Id}}/historial",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{estudianteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historial del cuestionario 2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuestionarios/{{cuestionario2Id}}/historial",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{estudianteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Progreso global",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/estudiantes/progreso",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{estudianteToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
