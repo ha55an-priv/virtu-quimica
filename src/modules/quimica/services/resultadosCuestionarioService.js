@@ -1,6 +1,6 @@
-import { httpClient } from '../../../shared/services/httpClient';
-import { validarIdAcademico as validarId } from './identificadorAcademico';
-import { errorContratoResultados, validarResultadoCuestionario } from './resultadoCuestionario';
+import { httpClient } from '../../../shared/services/httpClient.js';
+import { validarIdAcademico as validarId } from './identificadorAcademico.js';
+import { errorContratoResultados, validarResultadoCuestionario } from './resultadoCuestionario.js';
 
 function datosOficiales(payload) {
   if (

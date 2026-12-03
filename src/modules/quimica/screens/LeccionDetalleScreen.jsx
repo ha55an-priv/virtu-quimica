@@ -159,6 +159,21 @@ export default function LeccionDetalleScreen({
     setCuestionario({ fase: 'listo' });
   };
 
+  const salirDelCuestionario = () => {
+    inicioSolicitado.current = false;
+    setCuestionario({ fase: 'listo' });
+  };
+
+  if (cuestionario.fase === 'activo') {
+    return (
+      <CuestionarioSecuencialScreen
+        flujo={cuestionario.flujo}
+        onVolver={volverDelCuestionario}
+        onSalir={salirDelCuestionario}
+      />
+    );
+  }
+
   if (cuestionario.fase === 'activo') {
     return (
       <CuestionarioSecuencialScreen flujo={cuestionario.flujo} onVolver={volverDelCuestionario} />

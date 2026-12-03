@@ -1,9 +1,9 @@
-import { errorContratoResultados, presentarResultadoCuestionario } from './resultadoCuestionario';
+import { errorContratoResultados, presentarResultadoCuestionario } from './resultadoCuestionario.js';
 import {
   consultarEstadoLeccion,
   finalizarIntento,
   mensajeErrorResultados,
-} from './resultadosCuestionarioService';
+} from './resultadosCuestionarioService.js';
 
 /**
  * Una instancia por intento, conservada por Q-16 hasta salir del flujo.

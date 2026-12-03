@@ -2,7 +2,7 @@ import {
   crearEstadoSecuencia,
   obtenerPreguntaActual,
   reducirSecuencia,
-} from './secuenciaCuestionario';
+} from './secuenciaCuestionario.js';
 
 function mensajeErrorEnvio(error) {
   if (error?.code === 'Q16_CONTRATO_INVALIDO') return error.message;

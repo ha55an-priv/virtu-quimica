@@ -15,11 +15,13 @@ export function VistaCuestionarioSecuencial({
   onSeleccionar,
   onEnviar,
   onSiguiente,
+  onSalir,
 }) {
   const pregunta = obtenerPreguntaActual(estado);
   const seleccionBloqueada = estado.fase !== 'pregunta' || typeof onSeleccionar !== 'function';
   const envioBloqueado =
     estado.fase !== 'pregunta' || estado.seleccionId === null || typeof onEnviar !== 'function';
+  const puedeSalirEnIncierto = estado.fase === 'incierto' && typeof onSalir === 'function';
 
   return (
     <EducationScreen>
@@ -38,9 +40,21 @@ export function VistaCuestionarioSecuencial({
         </View>
       ) : null}
       {estado.fase === 'incierto' ? (
-        <Text style={styles.body}>
-          No se pudo verificar el envío. La pregunta permanece bloqueada; no vuelvas a enviarla.
-        </Text>
+        <View style={styles.recoveryBox}>
+          <Text style={styles.body}>
+            No se pudo verificar el envío. La pregunta permanece bloqueada; no vuelvas a enviarla.
+          </Text>
+          {puedeSalirEnIncierto ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Salir del cuestionario"
+              onPress={onSalir}
+              style={({ pressed }) => [styles.secondaryButton, pressed && styles.secondaryPressed]}
+            >
+              <Text style={styles.secondaryButtonText}>Salir del cuestionario</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
 
       {pregunta && estado.fase !== 'completado' ? (
@@ -125,7 +139,7 @@ export function VistaCuestionarioSecuencial({
   );
 }
 
-function CuestionarioConFlujo({ flujo, onVolver }) {
+function CuestionarioConFlujo({ flujo, onVolver, onSalir }) {
   const estado = useSyncExternalStore(flujo.suscribir, flujo.obtenerEstado, flujo.obtenerEstado);
   const resultados = estado.fase === 'completado' ? flujo.obtenerFlujoResultados?.() : null;
   if (resultados) return <ResultadosCuestionarioScreen flujo={resultados} onVolver={onVolver} />;
@@ -135,15 +149,16 @@ function CuestionarioConFlujo({ flujo, onVolver }) {
       onSeleccionar={flujo.seleccionar}
       onEnviar={() => void flujo.enviar()}
       onSiguiente={flujo.siguiente}
+      onSalir={onSalir}
     />
   );
 }
 
-export default function CuestionarioSecuencialScreen({ flujo, onVolver }) {
+export default function CuestionarioSecuencialScreen({ flujo, onVolver, onSalir }) {
   return flujo ? (
-    <CuestionarioConFlujo flujo={flujo} onVolver={onVolver} />
+    <CuestionarioConFlujo flujo={flujo} onVolver={onVolver} onSalir={onSalir} />
   ) : (
-    <VistaCuestionarioSecuencial />
+    <VistaCuestionarioSecuencial onSalir={onSalir} />
   );
 }
 
@@ -153,6 +168,14 @@ const styles = StyleSheet.create({
   body: { color: brandColors.text, fontSize: typography.body, lineHeight: 24 },
   error: { color: brandColors.errorText, fontSize: typography.body, lineHeight: 24 },
   status: { gap: spacing.sm, alignItems: 'center' },
+  recoveryBox: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: brandColors.border,
+    borderRadius: brandRadius.control,
+    backgroundColor: brandColors.surface,
+  },
   option: {
     minHeight: 48,
     padding: spacing.md,
@@ -170,6 +193,18 @@ const styles = StyleSheet.create({
     backgroundColor: brandColors.primary,
     borderRadius: brandRadius.control,
   },
+  secondaryButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: brandColors.primary,
+    borderRadius: brandRadius.control,
+    backgroundColor: brandColors.accentSurface,
+  },
+  secondaryPressed: { opacity: 0.8 },
+  secondaryButtonText: { color: brandColors.primary, fontSize: typography.body, fontWeight: '700' },
   disabled: { backgroundColor: brandColors.disabled },
   buttonText: { color: brandColors.surface, fontSize: typography.body, fontWeight: '700' },
 });

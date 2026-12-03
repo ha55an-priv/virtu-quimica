@@ -1,10 +1,10 @@
-import { httpClient } from '../../../shared/services/httpClient';
-import { validarIdAcademico } from './identificadorAcademico';
+import { httpClient } from '../../../shared/services/httpClient.js';
+import { validarIdAcademico } from './identificadorAcademico.js';
 import {
   datosConfirmacion,
   errorContratoSecuencia,
   validarIntentoSecuencial,
-} from './secuenciaCuestionario';
+} from './secuenciaCuestionario.js';
 
 export function crearServicioCuestionarios(cliente = httpClient) {
   return {

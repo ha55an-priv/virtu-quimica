@@ -281,3 +281,22 @@ test('contrato incompleto presenta error y no fabrica preguntas faltantes', asyn
   assert.equal(radios(render()).length, 0);
   assert.equal(boton(render(), 'Enviar respuesta'), undefined);
 });
+
+test('en estado incierto permite salida controlada sin reenviar la respuesta', async () => {
+  let llamadas = 0;
+  let salio = false;
+  const { render, flujo } = await preparar({
+    respuesta: async () => {
+      llamadas++;
+      throw new Error('Mock pérdida de conexión');
+    },
+  });
+  radios(render())[0].props.onPress();
+  await flujo.enviar();
+  const salir = boton(render({ onSalir: () => (salio = true) }), 'Salir del cuestionario');
+  assert.ok(salir);
+  salir.props.onPress();
+  assert.equal(salio, true);
+  assert.equal(llamadas, 1);
+  assert.equal(flujo.obtenerEstado().fase, 'incierto');
+});
