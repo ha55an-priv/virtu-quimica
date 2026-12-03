@@ -1,0 +1,350 @@
+{
+  "info": {
+    "name": "Virtu Química — Inventario y verificación del panel docente",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar manualmente las carpetas GET en orden con tokens vigentes del entorno autorizado. Configurar la URL base con /api. Los identificadores de lección y cuestionario precargados proceden del caso de prueba y deben comprobarse en el entorno. Los tokens y las credenciales se definen solo en variables privadas locales. No usar Collection Runner con la carpeta de registro."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "cursoId",
+      "value": ""
+    },
+    {
+      "key": "colegioId",
+      "value": ""
+    },
+    {
+      "key": "estudianteId",
+      "value": ""
+    },
+    {
+      "key": "leccionAprobadaId",
+      "value": "90001"
+    },
+    {
+      "key": "leccionReprobadaId",
+      "value": "90002"
+    },
+    {
+      "key": "cuestionarioAprobadoId",
+      "value": "90001"
+    },
+    {
+      "key": "cuestionarioReprobadoId",
+      "value": "90002"
+    },
+    {
+      "key": "leccionSinActividadId",
+      "value": ""
+    },
+    {
+      "key": "cuestionarioSinActividadId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Identidad del estudiante y titularidad de los intentos",
+      "item": [
+        {
+          "name": "Identificar al titular de los intentos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Verifica que es la misma cuenta empleada en Expo Go. Copia data.id como estudianteId y data.curso.id como cursoId. Usa data.colegio.id si se necesita confirmar el colegio."
+          }
+        },
+        {
+          "name": "Confirmar contenido, unidad y lecciones QA",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/contenidos/quimica",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Confirma contenido 4, unidad 60001 y lecciones 90001 y 90002 en el árbol del entorno. Los IDs precargados deben corresponder a este backend."
+          }
+        },
+        {
+          "name": "Verificar lección aprobada y su cuestionario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccionAprobadaId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Confirma cuestionarioId y estadoEstudiante para el titular."
+          }
+        },
+        {
+          "name": "Verificar lección reprobada y su cuestionario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccionReprobadaId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Confirma cuestionarioId y estadoEstudiante para el titular."
+          }
+        },
+        {
+          "name": "Verificar historial del caso aprobado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuestionarios/{{cuestionarioAprobadoId}}/historial",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Contrasta aciertos y nota vigente con 4/5 y 5.8 de la prueba informada."
+          }
+        },
+        {
+          "name": "Verificar historial del caso reprobado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuestionarios/{{cuestionarioReprobadoId}}/historial",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Contrasta aciertos y nota vigente con 3/5 y 4.6 de la prueba informada."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Cursos y pertenencia del estudiante",
+      "item": [
+        {
+          "name": "Verificar identidad y rol DOCENTE",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDocente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Confirma que el JWT pertenece al docente autorizado en el mismo entorno."
+          }
+        },
+        {
+          "name": "Listar cursos asignados al docente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/docente/cursos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDocente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Continúa solo si la lista contiene el curso que devuelve el perfil del estudiante. Si falta, comprueba otro docente ya asignado o pide al equipo backend que confirme la asignación existente."
+          }
+        },
+        {
+          "name": "Listar estudiantes del curso común",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/docente/cursos/{{cursoId}}/estudiantes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDocente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Confirma que data.estudiantes contiene estudianteId. Verifica las métricas oficiales sin recalcularlas."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Reportes docentes por lección",
+      "item": [
+        {
+          "name": "Consultar rendimiento aprobado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/docente/estudiantes/{{estudianteId}}/lecciones/{{leccionAprobadaId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDocente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Compara identidad y lección devueltas. Si el intento informado sigue siendo el vigente, espera 4 aciertos, 1 desacierto, 5.8, aprobado y ESTUDIADO."
+          }
+        },
+        {
+          "name": "Consultar rendimiento reprobado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/docente/estudiantes/{{estudianteId}}/lecciones/{{leccionReprobadaId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDocente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Si el intento informado sigue siendo el vigente, espera 3 aciertos, 2 desaciertos, 4.6, reprobado y PENDIENTE."
+          }
+        },
+        {
+          "name": "Confirmar que la lección candidata no registra actividad",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lecciones/{{leccionSinActividadId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Elige una lección real de Química distinta de los dos casos conocidos. PENDIENTE por sí solo no confirma ausencia. Si tiene cuestionario, verifica también su historial sin intentos antes de consultar el reporte."
+          }
+        },
+        {
+          "name": "Verificación opcional de historial vacío",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuestionarios/{{cuestionarioSinActividadId}}/historial",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Usa solo si la lección candidata tiene cuestionario y obtuviste su ID del detalle."
+          }
+        },
+        {
+          "name": "Consultar reporte sin actividad",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/docente/estudiantes/{{estudianteId}}/lecciones/{{leccionSinActividadId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDocente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Registra código HTTP, estado y campos ausentes o nulos. Swagger no publica el contrato de este caso. Una nota ausente no debe convertirse en cero ni en reprobación."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Opcional, solo si se autoriza crear otro docente",
+      "description": "Usar solo si se descarta reutilizar un docente y el equipo confirma que esta alta es necesaria y está autorizada. No ejecuta ni modifica asignaciones de usuarios existentes. Configura baseUrlEscrituraAutorizada de forma privada solo después de la aprobación.",
+      "item": [
+        {
+          "name": "Registrar nuevo DOCENTE en el curso existente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrlEscrituraAutorizada}}/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{docenteNuevoUsuario}}\",\n  \"password\": \"{{docenteNuevoContrasena}}\",\n  \"nombreCompleto\": \"{{docenteNuevoNombre}}\",\n  \"rol\": \"DOCENTE\",\n  \"colegioId\": {{colegioId}},\n  \"cursosIds\": [{{cursoId}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Usa variables privadas para el nuevo usuario, contraseña y nombre. Los IDs de colegio y curso deben ser enteros verificados. Espera 201; ante 409 confirma el usuario existente, sin reintentar a ciegas. Después vuelve a las carpetas GET con una sesión del nuevo docente."
+          }
+        }
+      ]
+    }
+  ]
+}
