@@ -8,8 +8,15 @@ export function crearCuestionarioConResultados({
   responder = responderCuestionario,
   finalizar,
   consultarLeccion,
+  ahora,
+  referenciaLocalMs,
 }) {
-  const secuencia = crearFlujoCuestionarioSecuencial({ intento, responder });
+  const secuencia = crearFlujoCuestionarioSecuencial({
+    intento,
+    responder,
+    ahora,
+    referenciaLocalMs,
+  });
   let resultados = null;
   return {
     ...secuencia,

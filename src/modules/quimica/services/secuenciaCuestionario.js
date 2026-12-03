@@ -66,6 +66,7 @@ export function validarIntentoSecuencial(payload) {
     intentoId: datos.intentoId,
     leccionId: datos.leccion.id,
     totalPreguntas: datos.totalPreguntas,
+    tiempoLimiteSegundos: datos.tiempoLimiteSegundos,
     preguntas: Object.freeze(preguntas),
   });
 }
@@ -125,6 +126,10 @@ export function reducirSecuencia(estado, accion) {
   const pregunta = obtenerPreguntaActual(estado);
   const cambiar = (datos) => Object.freeze({ ...estado, ...datos });
   switch (accion.tipo) {
+    case 'vencer':
+      return ['pregunta', 'enviando', 'confirmada', 'incierto'].includes(estado.fase)
+        ? cambiar({ fase: 'vencido' })
+        : estado;
     case 'seleccionar':
       return estado.fase === 'pregunta' &&
         pregunta.opciones.some((opcion) => opcion.id === accion.id)

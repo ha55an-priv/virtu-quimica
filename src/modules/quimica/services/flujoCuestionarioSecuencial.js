@@ -3,6 +3,7 @@ import {
   obtenerPreguntaActual,
   reducirSecuencia,
 } from './secuenciaCuestionario';
+import { crearReferenciaTiempo } from './tiempoIntento';
 
 function mensajeErrorEnvio(error) {
   if (error?.code === 'Q16_CONTRATO_INVALIDO') return error.message;
@@ -15,10 +16,17 @@ function mensajeErrorEnvio(error) {
 
 /**
  * Una instancia por intento. Q-15 inyecta responder(intentoId, cuerpo) => cuerpo HTTP de éxito.
- * No crea intentos, clientes HTTP, temporizadores ni confirmaciones locales.
+ * No crea intentos, clientes HTTP ni confirmaciones locales.
  */
-export function crearFlujoCuestionarioSecuencial({ intento, responder }) {
+export function crearFlujoCuestionarioSecuencial({
+  intento,
+  responder,
+  ahora = Date.now,
+  referenciaLocalMs,
+}) {
   let estado = crearEstadoSecuencia(intento);
+  const tiempo = crearReferenciaTiempo(intento?.data, referenciaLocalMs, ahora);
+  estado = Object.freeze({ ...estado, tiempo });
   if (estado.intento && typeof responder !== 'function') {
     estado = Object.freeze({
       ...estado,
@@ -38,8 +46,14 @@ export function crearFlujoCuestionarioSecuencial({ intento, responder }) {
     return estado;
   }
 
+  function verificarTiempo() {
+    if (ahora() >= tiempo.vencimientoLocalMs) actualizar({ tipo: 'vencer' });
+    return estado;
+  }
+
   return {
     obtenerEstado: () => estado,
+    verificarTiempo,
     suscribir(notificar) {
       oyentes.add(notificar);
       return () => oyentes.delete(notificar);
