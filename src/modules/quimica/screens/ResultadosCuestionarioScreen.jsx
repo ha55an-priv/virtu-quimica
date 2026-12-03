@@ -12,9 +12,16 @@ import {
 const sinResultados = Object.freeze({ fase: 'sin-resultados', resultado: null });
 
 /** Vista de Q-17; recibe únicamente un modelo oficial validado y acciones del flujo. */
-export function VistaResultadosCuestionario({ estado = sinResultados, onFinalizar, onVolver }) {
+export function VistaResultadosCuestionario({
+  estado = sinResultados,
+  onFinalizar,
+  onVolver,
+  onConsultar,
+  onSalir,
+}) {
   const { resultado } = estado;
-  const ocupado = ['finalizando', 'actualizando-leccion'].includes(estado.fase);
+  const ocupado =
+    estado.consultando || ['finalizando', 'actualizando-leccion'].includes(estado.fase);
   const finalizacionDeshabilitada =
     ocupado || estado.finalizacionIniciada || typeof onFinalizar !== 'function';
   const regresoDeshabilitado =
@@ -30,16 +37,52 @@ export function VistaResultadosCuestionario({ estado = sinResultados, onFinaliza
         title="Resultados del cuestionario"
         description="Consulta los aciertos y la calificación informados por el servidor."
       />
+      {estado.vencido ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          El tiempo del cuestionario ha terminado. Puedes consultar el historial o finalizar este
+          intento una sola vez.
+        </Text>
+      ) : null}
 
       {ocupado ? (
         <View style={styles.status} accessibilityState={{ busy: true }}>
           <ActivityIndicator color={brandColors.primary} accessibilityLabel="Procesando" />
           <Text accessibilityLiveRegion="polite" style={styles.body}>
-            {estado.fase === 'finalizando'
-              ? 'Finalizando el intento…'
-              : 'Actualizando el estado de la lección…'}
+            {estado.consultando
+              ? 'Consultando el historial oficial…'
+              : estado.fase === 'finalizando'
+                ? 'Finalizando el intento…'
+                : 'Actualizando el estado de la lección…'}
           </Text>
         </View>
+      ) : null}
+
+      {estado.errorConsulta || estado.avisoConsulta ? (
+        <Text accessibilityRole="alert" style={styles.body}>
+          {estado.errorConsulta || estado.avisoConsulta}
+        </Text>
+      ) : null}
+      {estado.puedeConsultar ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Consultar resultado oficial"
+          accessibilityState={{ disabled: Boolean(ocupado) }}
+          disabled={Boolean(ocupado)}
+          onPress={onConsultar}
+          style={[styles.button, ocupado && styles.disabled]}
+        >
+          <Text style={styles.buttonText}>Consultar resultado oficial</Text>
+        </Pressable>
+      ) : null}
+      {(estado.vencido || estado.error || estado.errorRegreso) && typeof onSalir === 'function' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Salir del cuestionario"
+          onPress={onSalir}
+          style={styles.button}
+        >
+          <Text style={styles.buttonText}>Salir del cuestionario</Text>
+        </Pressable>
       ) : null}
 
       {estado.error ? (
@@ -152,12 +195,14 @@ export function VistaResultadosCuestionario({ estado = sinResultados, onFinaliza
   );
 }
 
-function ResultadosConFlujo({ flujo, onVolver }) {
+function ResultadosConFlujo({ flujo, onVolver, onSalir }) {
   const estado = useSyncExternalStore(flujo.suscribir, flujo.obtenerEstado, flujo.obtenerEstado);
   return (
     <VistaResultadosCuestionario
       estado={estado}
       onFinalizar={() => void flujo.finalizar()}
+      onConsultar={() => void flujo.consultarResultadoOficial()}
+      onSalir={onSalir}
       onVolver={
         typeof onVolver === 'function' ? () => void flujo.volverALeccion(onVolver) : undefined
       }
@@ -165,11 +210,11 @@ function ResultadosConFlujo({ flujo, onVolver }) {
   );
 }
 
-// Q-15/Q-16 aún no están integradas. El dueño del intento suministra una instancia estable.
+// Q-16 suministra una instancia estable.
 // No se crean ni se finalizan intentos al montar esta pantalla.
-export default function ResultadosCuestionarioScreen({ flujo, onVolver }) {
+export default function ResultadosCuestionarioScreen({ flujo, onVolver, onSalir }) {
   return flujo ? (
-    <ResultadosConFlujo flujo={flujo} onVolver={onVolver} />
+    <ResultadosConFlujo flujo={flujo} onVolver={onVolver} onSalir={onSalir} />
   ) : (
     <VistaResultadosCuestionario />
   );
