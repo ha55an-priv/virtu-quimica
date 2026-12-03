@@ -12,6 +12,7 @@ module.exports = function crearHarness(servicios = {}) {
     enfocada = true,
     cambios = 0;
   const cache = new Map();
+  const memos = [];
   const react = {
     useState(inicial) {
       const posicion = indice++;
@@ -31,8 +32,13 @@ module.exports = function crearHarness(servicios = {}) {
         efectos[posicion] = { callback, deps, cleanup: anterior?.cleanup, pendiente: true };
       }
     },
-    useCallback(callback) {
-      return callback;
+    useCallback(callback, deps) {
+      const posicion = indice++;
+      const anterior = memos[posicion];
+      if (!anterior || deps.some((dep, i) => dep !== anterior.deps[i])) {
+        memos[posicion] = { callback, deps };
+      }
+      return memos[posicion].callback;
     },
   };
   const mocks = {

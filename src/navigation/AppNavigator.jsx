@@ -8,6 +8,7 @@ import { spacing, typography } from '../config/theme';
 import {
   CatalogoScreen,
   CursosDocenteScreen,
+  EstudiantesCursoScreen,
   FichaElementoScreen,
   InicioDocenteScreen,
   InicioEstudianteScreen,
@@ -113,6 +114,14 @@ export default function AppNavigator() {
       {session.profile.rol === ROLES.docente && (
         <Stack.Screen name={QUIMICA_ROUTES.cursosDocente} options={{ title: 'Mis cursos' }}>
           {(props) => <CursosDocenteScreen {...props} rol={session.profile.rol} />}
+        </Stack.Screen>
+      )}
+      {session.profile.rol === ROLES.docente && (
+        <Stack.Screen
+          name={QUIMICA_ROUTES.estudiantesCurso}
+          options={{ title: 'Estudiantes del curso' }}
+        >
+          {(props) => <EstudiantesCursoScreen {...props} rol={session.profile.rol} />}
         </Stack.Screen>
       )}
       {session.profile.rol === ROLES.docente && (

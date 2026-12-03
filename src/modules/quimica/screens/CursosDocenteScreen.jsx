@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import {
   EducationAction,
   EducationHero,
@@ -9,11 +7,12 @@ import {
 import { ROLES } from '../../../shared/services/authService';
 import EstadoPanelDocente from '../components/EstadoPanelDocente';
 import useConsultaDocente from '../components/useConsultaDocente';
+import { QUIMICA_ROUTES } from '../routes';
 import { obtenerCursos } from '../services/cursosDocenteService';
+import { esIdAcademico } from '../services/identificadorAcademico';
 
-export default function CursosDocenteScreen({ rol }) {
+export default function CursosDocenteScreen({ rol, navigation }) {
   const consulta = useConsultaDocente(obtenerCursos, rol === ROLES.docente);
-  const [seleccionado, setSeleccionado] = useState(null);
   if (rol !== ROLES.docente)
     return (
       <EducationScreen>
@@ -51,15 +50,13 @@ export default function CursosDocenteScreen({ rol }) {
             ]
               .filter(Boolean)
               .join(' · ')}
-            onPress={() => setSeleccionado(curso.id)}
+            onPress={() => {
+              if (esIdAcademico(curso.id)) {
+                navigation.navigate(QUIMICA_ROUTES.estudiantesCurso, { cursoId: curso.id });
+              }
+            }}
           />
         ))}
-        {seleccionado !== null && (
-          <EducationMessage
-            title="Curso seleccionado"
-            description={`Curso ${seleccionado}. El listado de estudiantes se integra en Q-21.`}
-          />
-        )}
       </EstadoPanelDocente>
     </EducationScreen>
   );

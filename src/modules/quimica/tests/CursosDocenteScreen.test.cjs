@@ -47,7 +47,12 @@ test('Q-20: desmontaje ignora respuesta pendiente', async () => {
 function montar(obtenerCursos) {
   const h = harness({ '../services/cursosDocenteService': { obtenerCursos } });
   const Componente = h.cargar('../screens/CursosDocenteScreen.jsx');
-  return { ...h, pantalla: (rol = 'DOCENTE') => h.render(Componente, { rol }) };
+  const navigate = mock.fn();
+  return {
+    ...h,
+    navigate,
+    pantalla: (rol = 'DOCENTE') => h.render(Componente, { rol, navigation: { navigate } }),
+  };
 }
 
 test('Q-20: carga única, curso real, selección e identificador', async () => {
@@ -59,7 +64,8 @@ test('Q-20: carga única, curso real, selección e identificador', async () => {
   const curso = nodos(h.pantalla()).find((n) => n.props.title === 'Curso de prueba');
   assert.equal(curso.props.description, '0 estudiantes');
   curso.props.onPress();
-  assert.ok(nodos(h.pantalla()).some((n) => n.props.description?.includes('Curso 17.')));
+  assert.equal(h.navigate.mock.calls[0].arguments[0], 'EstudiantesCurso');
+  assert.equal(h.navigate.mock.calls[0].arguments[1].cursoId, 17);
   h.efectos();
   await ciclo();
   assert.equal(obtener.mock.callCount(), 1);
