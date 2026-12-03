@@ -226,7 +226,10 @@ test('cinco respuestas pasan a la pantalla real Q-17 y un único cierre actualiz
     consultarLeccion: async () => fresco,
   });
   for (let i = 0; i < 5; i++) {
-    radios(render())[0].props.onPress();
+    const pregunta = render();
+    assert.ok(textos(pregunta).includes(`Pregunta ${i + 1} de 5`));
+    assert.equal(radios(pregunta).length, 4);
+    radios(pregunta)[0].props.onPress();
     boton(render(), 'Enviar respuesta').props.onPress();
     await flujo.enviar();
     assert.equal(boton(render(), 'Ver resultados') !== undefined, i === 4);

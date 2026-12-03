@@ -8,6 +8,7 @@ const babel = require('@babel/core');
 
 // Render aislado del JSX real. No es una prueba en dispositivo ni una llamada HTTP real.
 const progreso = import('../services/progresoLeccion.js');
+const fixtures = import('../__tests__/fixtures/cuestionarioSecuencial.mjs');
 const filename = path.join(__dirname, '../screens/LeccionDetalleScreen.jsx');
 const { code } = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
   filename,
@@ -69,9 +70,7 @@ async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestion
       const texto = modulos.textoEstadoLeccion(props.leccion) ?? 'sin estado';
       return require('react').createElement('Text', null, texto);
     },
-    '../services/contenidoMappers': {
-      mensajeErrorContenido: (error) => error?.message ?? 'Error de contenido',
-    },
+    '../services/contenidoMappers': require('../services/contenidoMappers.js'),
     '../services/contenidosService': { obtenerLeccion },
     '../services/cuestionarioConResultados': {
       crearCuestionarioConResultados: ({ intento }) => ({ intento }),
@@ -265,6 +264,69 @@ test('una cuenta DOCENTE ve el estado pero no puede marcar progreso ajeno', asyn
   assert.match(textos(arbol), /Pendiente/);
   assert.match(textos(arbol), /cuentas de estudiante/);
   assert.equal(boton(arbol, 'Marcar lección como estudiada'), undefined);
+  cancelar();
+});
+
+test('la pérdida de conexión al iniciar muestra el error y no envía un segundo POST desde el mismo detalle', async () => {
+  let llamadas = 0;
+  const pantalla = await montarPantalla({
+    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+    iniciarCuestionario: async () => {
+      llamadas++;
+      throw Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
+    },
+  });
+  const vista = pantalla.abrir({ leccion, rol: 'ESTUDIANTE' });
+  const cancelar = await cargar(pantalla, vista);
+  const iniciar = boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress;
+  iniciar();
+  await ciclo();
+  const detalle = pantalla.render(vista);
+  assert.match(textos(detalle), /No se pudo confirmar el inicio/);
+  assert.match(textos(detalle), /No se pudo conectar con el servidor/);
+  assert.equal(boton(detalle, 'Iniciar cuestionario').props.disabled, true);
+  assert.equal(
+    nodos(detalle).some((nodo) => nodo.type === 'CuestionarioSecuencialScreen'),
+    false,
+  );
+  iniciar();
+  assert.equal(llamadas, 1);
+  cancelar();
+});
+
+test('tras regresar a una lección pendiente, otro inicio conserva solo el nuevo intento oficial', async () => {
+  const { crearIntentoMock } = await fixtures;
+  const intentos = [91, 92].map((intentoId, indice) => {
+    const intento = crearIntentoMock();
+    Object.assign(intento.data, {
+      intentoId,
+      numeroIntento: indice + 1,
+      tiempoLimiteSegundos: 300,
+      leccion: { id: leccion.id, titulo: leccion.titulo },
+    });
+    return intento;
+  });
+  let llamadas = 0;
+  const pantalla = await montarPantalla({
+    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+    iniciarCuestionario: async () => intentos[llamadas++],
+  });
+  const vista = pantalla.abrir({ leccion, rol: 'ESTUDIANTE' });
+  const cancelar = await cargar(pantalla, vista);
+  boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress();
+  await ciclo();
+  const primerCuestionario = pantalla.render(vista);
+  assert.equal(primerCuestionario.props.flujo.intento.data.intentoId, 91);
+  await primerCuestionario.props.onVolver({ id: leccion.id, estadoEstudiante: 'PENDIENTE' });
+  const detalle = pantalla.render(vista);
+  assert.match(textos(detalle), /Pendiente/);
+  assert.equal(boton(detalle, 'Iniciar cuestionario').props.disabled, false);
+  boton(detalle, 'Iniciar cuestionario').props.onPress();
+  await ciclo();
+  const segundoCuestionario = pantalla.render(vista);
+  assert.notEqual(segundoCuestionario.props.flujo, primerCuestionario.props.flujo);
+  assert.equal(segundoCuestionario.props.flujo.intento.data.intentoId, 92);
+  assert.equal(llamadas, 2);
   cancelar();
 });
 
