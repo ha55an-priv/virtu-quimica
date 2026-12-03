@@ -84,6 +84,7 @@ export default function UnidadesLeccionesScreen({
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [intentos, setIntentos] = useState(0);
+  const [refrescoContenido, setRefrescoContenido] = useState(0);
   const [progreso, setProgreso] = useState(null);
   const [errorProgreso, setErrorProgreso] = useState(null);
   const [refrescoProgreso, setRefrescoProgreso] = useState(0);
@@ -108,7 +109,7 @@ export default function UnidadesLeccionesScreen({
       activo = false;
       control.abort();
     };
-  }, [cargarContenido, intentos]);
+  }, [cargarContenido, intentos, refrescoContenido]);
 
   // `GET /estudiantes/progreso` es del estudiante autenticado; el docente no lo consulta.
   // Se refresca al marcar una lección o al volver de un cuestionario con Q-17.
@@ -164,6 +165,19 @@ export default function UnidadesLeccionesScreen({
   const registrarProgreso = (actualizacion) => {
     setContenido((previo) => actualizarEstadoLeccionEnContenido(previo, actualizacion));
     setRefrescoProgreso((numero) => numero + 1);
+
+    // Q-17 proporciona el estado oficial de la lección, pero no el estado agregado
+    // de la unidad. Refresca el árbol para obtener también estadoUnidad del servidor;
+    // no lo derives localmente a partir de las lecciones.
+    if (
+      actualizacion?.leccionId !== null &&
+      actualizacion?.leccionId !== undefined &&
+      ['PENDIENTE', 'ESTUDIADO'].includes(actualizacion?.estado)
+    ) {
+      setCargando(true);
+      setError(null);
+      setRefrescoContenido((numero) => numero + 1);
+    }
   };
 
   if (leccionSeleccionada) {
