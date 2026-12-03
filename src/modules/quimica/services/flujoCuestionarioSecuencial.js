@@ -36,6 +36,7 @@ export function crearFlujoCuestionarioSecuencial({
   }
   const oyentes = new Set();
   const solicitudes = new Map();
+  const envioOmitido = Symbol('envio-omitido-localmente');
 
   function actualizar(accion) {
     const siguiente = reducirSecuencia(estado, accion);
@@ -88,13 +89,15 @@ export function crearFlujoCuestionarioSecuencial({
         .then(() => {
           verificarTiempo();
           // La microtarea puede ejecutarse después del vencimiento, antes del POST.
-          if (estado.fase === 'vencido') return null;
+          if (estado.fase === 'vencido') return envioOmitido;
           return responder(intentoId, cuerpo);
         })
         .then((payload) => {
           verificarTiempo();
           return actualizar(
-            payload === null ? { tipo: 'cancelar-envio-local' } : { tipo: 'confirmar', payload },
+            payload === envioOmitido
+              ? { tipo: 'cancelar-envio-local' }
+              : { tipo: 'confirmar', payload },
           );
         })
         .catch((error) => {

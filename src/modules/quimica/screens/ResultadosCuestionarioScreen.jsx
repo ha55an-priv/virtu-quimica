@@ -39,8 +39,10 @@ export function VistaResultadosCuestionario({
       />
       {estado.vencido ? (
         <Text accessibilityRole="alert" style={styles.error}>
-          El tiempo del cuestionario ha terminado. Puedes consultar el historial o finalizar este
-          intento una sola vez.
+          El tiempo del cuestionario ha terminado.{' '}
+          {estado.finalizacionIniciada
+            ? 'Puedes consultar el historial. No se enviará otra finalización.'
+            : 'Puedes consultar el historial o finalizar este intento una sola vez.'}
         </Text>
       ) : null}
 
