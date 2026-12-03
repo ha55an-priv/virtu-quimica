@@ -21,6 +21,11 @@ function textoDisponible(valor) {
   return typeof valor === 'string' && valor.trim() ? valor.trim() : null;
 }
 
+function fechaDisponible(valor) {
+  const texto = textoDisponible(valor);
+  return texto && !Number.isNaN(Date.parse(texto)) ? new Date(texto).toLocaleString() : null;
+}
+
 function DetallePregunta({ pregunta }) {
   return (
     <EducationCard>
@@ -53,10 +58,11 @@ function Reporte({ datos }) {
     ['Nota vigente', datos?.notaVigente],
     ['Aciertos', datos?.aciertosTotales],
     ['Desaciertos', datos?.desaciertosTotales],
+    ['Intentos realizados', datos?.intentosRealizados],
   ].filter(([, valor]) => Number.isFinite(valor));
-  const ejecucion = textoDisponible(datos?.fechaEjecucion);
-  const fecha =
-    ejecucion && !Number.isNaN(Date.parse(ejecucion)) ? new Date(ejecucion).toLocaleString() : null;
+  const fechaEjecucion = fechaDisponible(datos?.fechaEjecucion);
+  const fechaCompletado = fechaDisponible(datos?.fechaCompletado);
+  const sinIntentos = datos?.tieneCuestionario === true && datos.intentosRealizados === 0;
   const preguntas = Array.isArray(datos?.detallePreguntas)
     ? datos.detallePreguntas.filter(
         (pregunta) =>
@@ -67,7 +73,8 @@ function Reporte({ datos }) {
           textoDisponible(pregunta?.solucionExplicacion),
       )
     : [];
-  const tieneResumen = progreso || aprobado !== null || metricas.length > 0 || fecha;
+  const tieneResumen =
+    progreso || aprobado !== null || metricas.length > 0 || fechaEjecucion || fechaCompletado;
 
   if (!tieneResumen && !preguntas.length) {
     return (
@@ -101,8 +108,19 @@ function Reporte({ datos }) {
               ))}
             </View>
           )}
-          {fecha && <Text style={styles.body}>Fecha de ejecución: {fecha}</Text>}
+          {fechaEjecucion && <Text style={styles.body}>Fecha de ejecución: {fechaEjecucion}</Text>}
+          {fechaCompletado && (
+            <Text style={styles.body}>Fecha de finalización: {fechaCompletado}</Text>
+          )}
         </EducationCard>
+      )}
+      {sinIntentos && (
+        <EducationMessage
+          title="Cuestionario sin intentos"
+          description={
+            textoDisponible(datos.mensaje) ?? 'El estudiante aún no ha rendido este cuestionario.'
+          }
+        />
       )}
       {preguntas.length > 0 && (
         <>
