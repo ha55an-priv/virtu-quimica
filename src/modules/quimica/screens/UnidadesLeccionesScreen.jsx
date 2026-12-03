@@ -7,9 +7,13 @@ import { spacing, typography } from '../../../config/theme';
 import { EducationHero } from '../../../shared/components/EducationLayout';
 import ChemistryIcon from '../components/ChemistryIcon';
 import EstadoProgresoLeccion from '../components/EstadoProgresoLeccion';
+import ResumenProgresoGlobal from '../components/ResumenProgresoGlobal';
 import { mensajeErrorContenido } from '../services/contenidoMappers';
 import { obtenerContenidoQuimica } from '../services/contenidosService';
+import { mensajeErrorProgresoGlobal } from '../services/progresoEstudiante';
+import { consultarProgresoGlobal } from '../services/progresoEstudianteService';
 import {
+  ROL_ESTUDIANTE,
   actualizarEstadoLeccionEnContenido,
   aplicarLeccionActualizada,
 } from '../services/progresoLeccion';
@@ -71,6 +75,7 @@ function UnidadCard({ unidad, onElegirLeccion }) {
  */
 export default function UnidadesLeccionesScreen({
   cargarContenido = obtenerContenidoQuimica,
+  cargarProgreso = consultarProgresoGlobal,
   onSelectLeccion,
   rol,
   leccionActualizada = null,
@@ -79,6 +84,9 @@ export default function UnidadesLeccionesScreen({
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [intentos, setIntentos] = useState(0);
+  const [progreso, setProgreso] = useState(null);
+  const [errorProgreso, setErrorProgreso] = useState(null);
+  const [refrescoProgreso, setRefrescoProgreso] = useState(0);
   const [leccionSeleccionada, setLeccionSeleccionada] = useState(null);
 
   useEffect(() => {
@@ -101,6 +109,36 @@ export default function UnidadesLeccionesScreen({
       control.abort();
     };
   }, [cargarContenido, intentos]);
+
+  // `GET /estudiantes/progreso` es del estudiante autenticado; el docente no lo consulta.
+  // Se refresca al marcar una lección o al volver de un cuestionario con Q-17.
+  const firmaLeccionActualizada = leccionActualizada
+    ? `${leccionActualizada.id}:${leccionActualizada.estadoEstudiante ?? ''}`
+    : '';
+
+  useEffect(() => {
+    if (rol !== ROL_ESTUDIANTE) return undefined;
+
+    const control = new AbortController();
+    let activo = true;
+
+    cargarProgreso({ signal: control.signal })
+      .then((respuesta) => {
+        if (!activo) return;
+        setProgreso(respuesta);
+        setErrorProgreso(null);
+      })
+      .catch((fallo) => {
+        if (activo && fallo?.name !== 'AbortError') {
+          setErrorProgreso(mensajeErrorProgresoGlobal(fallo));
+        }
+      });
+
+    return () => {
+      activo = false;
+      control.abort();
+    };
+  }, [rol, cargarProgreso, refrescoProgreso, firmaLeccionActualizada]);
 
   // Punto de integración con Q-17: el dueño del intento entrega la lección que
   // GET /lecciones/:id devolvió al volver del cuestionario. No se recalcula nada.
@@ -125,6 +163,7 @@ export default function UnidadesLeccionesScreen({
 
   const registrarProgreso = (actualizacion) => {
     setContenido((previo) => actualizarEstadoLeccionEnContenido(previo, actualizacion));
+    setRefrescoProgreso((numero) => numero + 1);
   };
 
   if (leccionSeleccionada) {
@@ -151,6 +190,16 @@ export default function UnidadesLeccionesScreen({
           description="Contenido real de Química consultado desde la API."
           illustration={<ChemistryIcon type="book" inHero />}
         />
+        {rol === ROL_ESTUDIANTE ? (
+          <View style={styles.resumen}>
+            <ResumenProgresoGlobal progreso={progreso} />
+            {errorProgreso ? (
+              <Text accessibilityRole="alert" style={styles.resumenError}>
+                {errorProgreso}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
       {cargando ? (
@@ -217,6 +266,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingHorizontal: spacing.md,
   },
+  resumen: { marginTop: spacing.md, gap: spacing.sm },
+  resumenError: { color: brandColors.errorText, fontSize: 14, lineHeight: 20 },
   center: {
     flex: 1,
     alignItems: 'center',

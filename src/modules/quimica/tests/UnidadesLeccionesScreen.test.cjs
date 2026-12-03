@@ -8,6 +8,7 @@ const babel = require('@babel/core');
 
 // Render aislado del listado real. La navegación al detalle se simula como un nodo.
 const progreso = import('../services/progresoLeccion.js');
+const progresoGlobal = import('../services/progresoEstudiante.js');
 const filename = path.join(__dirname, '../screens/UnidadesLeccionesScreen.jsx');
 const { code } = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
   filename,
@@ -21,15 +22,23 @@ const { code } = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
 
 const ciclo = () => new Promise((resolve) => setImmediate(resolve));
 
-async function montarPantalla({ cargarContenido }) {
+const progresoValido = {
+  totalLecciones: 6,
+  totalEstudiadas: 2,
+  porcentajeGlobal: 33.3,
+  leccionesEstudiadasIds: [1, 2],
+};
+
+async function montarPantalla({ cargarContenido, cargarProgreso = async () => progresoValido }) {
   const modulos = await progreso;
+  const modulosGlobal = await progresoGlobal;
   let estados = [];
   let indice;
-  let efecto;
+  let efectos = [];
   const dependencias = {
     react: {
       useEffect: (callback) => {
-        efecto = callback;
+        efectos.push(callback);
       },
       useMemo: (factory) => factory(),
       useState: (inicial) => {
@@ -61,8 +70,16 @@ async function montarPantalla({ cargarContenido }) {
       const texto = modulos.textoEstadoLeccion(props.leccion) ?? 'sin estado';
       return require('react').createElement('Text', null, texto);
     },
+    '../components/ResumenProgresoGlobal': (props) => {
+      if (!props.progreso) return null;
+      const porcentaje = modulosGlobal.formatearPorcentajeGlobal(props.progreso.porcentajeGlobal);
+      const detalle = modulosGlobal.textoProgresoGlobal(props.progreso);
+      return require('react').createElement('Text', null, `Progreso ${porcentaje}% · ${detalle}`);
+    },
     '../services/contenidoMappers': { mensajeErrorContenido: () => 'Error de contenido' },
     '../services/contenidosService': { obtenerContenidoQuimica: cargarContenido },
+    '../services/progresoEstudiante': modulosGlobal,
+    '../services/progresoEstudianteService': { consultarProgresoGlobal: cargarProgreso },
     '../services/progresoLeccion': modulos,
     './LeccionDetalleScreen': 'LeccionDetalleScreen',
   };
@@ -71,6 +88,7 @@ async function montarPantalla({ cargarContenido }) {
 
   function render(elemento) {
     indice = 0;
+    efectos = [];
     return elemento.type(elemento.props);
   }
 
@@ -79,7 +97,12 @@ async function montarPantalla({ cargarContenido }) {
       return { type: sandbox.exports.default, props };
     },
     render,
-    iniciarEfecto: () => efecto(),
+    iniciarEfecto: () => {
+      const limpiezas = efectos
+        .map((callback) => callback())
+        .filter((valor) => typeof valor === 'function');
+      return () => limpiezas.forEach((limpieza) => limpieza());
+    },
   };
 }
 
@@ -179,5 +202,33 @@ test('Q-17 puede inyectar la lección consultada al volver del cuestionario', as
   const lista = nodos(pantalla.render(vista)).find((nodo) => nodo.type === 'FlatList');
   const unidad = lista.props.renderItem({ item: lista.props.data[0] });
   assert.match(textos(unidad), /Estudiada/);
+  cancelar();
+});
+
+test('muestra el progreso global oficial que calculó el servidor', async () => {
+  const pantalla = await montarPantalla({ cargarContenido: async () => contenido });
+  const vista = pantalla.abrir({ rol: 'ESTUDIANTE' });
+  const cancelar = await cargar(pantalla, vista);
+
+  const arbol = textos(pantalla.render(vista));
+  assert.match(arbol, /33\.3%/);
+  assert.match(arbol, /2 de 6 lecciones estudiadas/);
+  cancelar();
+});
+
+test('un docente no consulta el progreso global del estudiante', async () => {
+  let llamadas = 0;
+  const pantalla = await montarPantalla({
+    cargarContenido: async () => contenido,
+    cargarProgreso: async () => {
+      llamadas++;
+      return progresoValido;
+    },
+  });
+  const vista = pantalla.abrir({ rol: 'DOCENTE' });
+  const cancelar = await cargar(pantalla, vista);
+
+  assert.equal(llamadas, 0);
+  assert.doesNotMatch(textos(pantalla.render(vista)), /Tu progreso global/);
   cancelar();
 });
