@@ -74,10 +74,10 @@ function montarPantalla(obtenerRendimiento) {
     abrir(rol, params) {
       return sandbox.exports.default({ rol, route: { params } });
     },
-    seleccionar(contexto) {
+    seleccionar(contexto, leccion = { id: 42, titulo: 'Enlaces químicos' }) {
       const selector = render(contexto);
       assert.equal(selector.type, 'UnidadesLeccionesScreen');
-      selector.props.onSelectLeccion({ id: 42, titulo: 'Enlaces químicos' });
+      selector.props.onSelectLeccion(leccion);
       const consulta = render(contexto);
       estados = [];
       return consulta;
@@ -198,4 +198,107 @@ test('muestra la aprobación y el detalle oficial sin inferir una nota o un tota
   assert.ok(textos.includes('Respuesta correcta: Iónico'));
   assert.ok(!textos.some((texto) => /Nota|intentos|Progreso/.test(texto)));
   cancelar();
+});
+
+// Estructura de los reportes verificados en Postman. Identidades, textos y fechas anonimizados.
+const fechaFixture = '2026-01-01T12:30:00Z';
+const estudianteFixture = { id: 12, nombreCompleto: 'Estudiante de prueba' };
+const detalleFixture = Array.from({ length: 5 }, (_, indice) => ({
+  preguntaId: indice + 1,
+  orden: indice + 1,
+  enunciado: `Pregunta de prueba ${indice + 1}`,
+  respuestaDadaTexto: 'Opción de prueba',
+  respuestaCorrectaTexto: 'Respuesta de prueba',
+  solucionExplicacion: indice === 0 ? '   ' : '',
+}));
+
+async function consultarFixture(datos) {
+  const pantalla = montarPantalla(async () => datos);
+  const contexto = pantalla.abrir('DOCENTE', { cursoId: 1, estudianteId: datos.estudiante.id });
+  const consulta = pantalla.seleccionar(contexto, datos.leccion);
+  pantalla.render(consulta);
+  const cancelar = pantalla.iniciarEfecto();
+  await ciclo();
+  const elementos = nodos(pantalla.render(consulta));
+  cancelar();
+  return {
+    elementos,
+    textos: elementos
+      .filter((nodo) => nodo.type === 'Text')
+      .map((nodo) => [nodo.props.children].flat().join('')),
+    volverAlSelector() {
+      elementos.find((nodo) => nodo.props.title === 'Elegir otra lección').props.onPress();
+      return pantalla.render(contexto);
+    },
+  };
+}
+
+for (const [leccionId, aprobado, notaVigente, aciertosTotales, estadoLeccion] of [
+  [90001, true, 5.8, 4, 'ESTUDIADO'],
+  [90002, false, 4.6, 3, 'PENDIENTE'],
+]) {
+  test(`reporte de lección ${leccionId}: conserva nota, aprobación, métricas y cinco preguntas`, async () => {
+    const desaciertosTotales = 5 - aciertosTotales;
+    const { textos, volverAlSelector } = await consultarFixture({
+      estudiante: estudianteFixture,
+      leccion: { id: leccionId, titulo: 'Lección de prueba' },
+      tieneCuestionario: true,
+      estadoLeccion,
+      notaVigente,
+      aprobado,
+      aciertosTotales,
+      desaciertosTotales,
+      fechaEjecucion: fechaFixture,
+      detallePreguntas: detalleFixture.map((pregunta, indice) => ({
+        ...pregunta,
+        acerto: indice < aciertosTotales,
+      })),
+    });
+    assert.ok(textos.includes(aprobado ? 'Aprobado' : 'Reprobado'));
+    assert.ok(textos.includes(String(notaVigente)));
+    assert.equal(textos[textos.indexOf('Aciertos') + 1], String(aciertosTotales));
+    assert.equal(textos[textos.indexOf('Desaciertos') + 1], String(desaciertosTotales));
+    assert.ok(textos.includes(`Fecha de ejecución: ${new Date(fechaFixture).toLocaleString()}`));
+    assert.equal(textos.filter((texto) => texto.startsWith('Pregunta de prueba')).length, 5);
+    assert.ok(textos.every((texto) => texto.trim()));
+    assert.equal(volverAlSelector().type, 'UnidadesLeccionesScreen');
+  });
+}
+
+test('lección estudiada sin cuestionario muestra fecha oficial sin indicadores de evaluación', async () => {
+  const { textos } = await consultarFixture({
+    estudiante: estudianteFixture,
+    leccion: { id: 4, titulo: 'Lección de prueba' },
+    tieneCuestionario: false,
+    estadoLeccion: 'ESTUDIADO',
+    fechaCompletado: fechaFixture,
+  });
+  assert.ok(textos.includes('Progreso de la lección: Estudiada'));
+  assert.ok(textos.includes(`Fecha de finalización: ${new Date(fechaFixture).toLocaleString()}`));
+  assert.ok(
+    !textos.some((texto) =>
+      /Nota|Aprobado|Reprobado|Aciertos|Detalle|Fecha de ejecución/.test(texto),
+    ),
+  );
+});
+
+test('cero intentos muestra el mensaje del servidor y no se convierte en nota cero o reprobación', async () => {
+  const mensaje = 'El estudiante aún no ha rendido este cuestionario';
+  const { textos, elementos } = await consultarFixture({
+    estudiante: { ...estudianteFixture, id: 13 },
+    leccion: { id: 90001, titulo: 'Lección de prueba' },
+    tieneCuestionario: true,
+    estadoLeccion: 'PENDIENTE',
+    intentosRealizados: 0,
+    mensaje,
+  });
+  assert.ok(textos.includes('Progreso de la lección: Pendiente'));
+  assert.equal(textos[textos.indexOf('Intentos realizados') + 1], '0');
+  assert.ok(
+    elementos.some(
+      (nodo) =>
+        nodo.props.title === 'Cuestionario sin intentos' && nodo.props.description === mensaje,
+    ),
+  );
+  assert.ok(!textos.some((texto) => /Nota|Aprobado|Reprobado|Aciertos|Detalle/.test(texto)));
 });

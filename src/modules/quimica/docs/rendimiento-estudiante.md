@@ -22,18 +22,25 @@ backend. Un 401 sigue el flujo existente de sesión rechazada y un 403 muestra a
 
 El [Swagger de Virtu](https://backend-virtu.onrender.com/docs/) publica un ejemplo 200 con
 `estadoLeccion`, `notaVigente`, `aprobado`, `aciertosTotales`, `desaciertosTotales`,
-`fechaEjecucion` y `detallePreguntas`. El progreso se expresa mediante el estado de
-lección documentado. El reporte publica una fecha de ejecución y carece de un porcentaje
-de progreso, un total de intentos y un historial de intentos. Para añadir esos indicadores,
-se debe verificar su disponibilidad y escala con el backend. También falta confirmar
-con una sesión autorizada la respuesta exacta para una lección sin actividad y el alcance
-de los permisos por curso. Un 404 se presenta como recurso no encontrado.
+`fechaEjecucion` y `detallePreguntas`. El progreso se expresa mediante el estado de lección.
+Las consultas de Postman confirmaron adicionalmente `fechaCompletado` en una lección
+estudiada sin cuestionario e `intentosRealizados: 0` con `mensaje` para un cuestionario
+sin actividad. Los campos opcionales se muestran según disponibilidad. Un 404 se presenta
+como recurso no encontrado.
 
-## Prueba manual
+## Hallazgos del contrato verificado en Postman
 
-1. Iniciar Expo y autenticarse con una cuenta docente de pruebas autorizada.
-2. Desde una pantalla docente de desarrollo, invocar la navegación anterior con IDs reales
-   del entorno de pruebas. El acceso permanente quedará a cargo del futuro listado.
-3. Seleccionar una lección. Verificar los campos visibles contra el GET autenticado y repetir
-   con una lección sin actividad. Cambiar de lección y volver con la flecha de la cabecera.
-4. Probar desconexión y reintento. Con una cuenta estudiante, comprobar que la ruta no se registra.
+| Gravedad | Reproducción                              | Comportamiento previo                                                             | Resultado esperado                                                       |
+| -------- | ----------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Media    | Curso 1, estudiante 2, lección 4.         | El resumen mostraba «Estudiada» y omitía `fechaCompletado`.                       | Mostrar la fecha de finalización que entrega el servidor.                |
+| Media    | Curso 1, estudiante 30001, lección 90001. | El resumen mostraba «Pendiente» y omitía el conteo cero y el mensaje del backend. | Distinguir un cuestionario aún sin intentos y conservar el cero oficial. |
+
+## Validación manual en Expo Go
+
+Las pruebas manuales de rendimiento individual en Expo Go se realizaron satisfactoriamente.
+Los casos de referencia fueron una evaluación aprobada, una reprobada, una lección estudiada
+sin cuestionario y un cuestionario sin intentos.
+
+Se retiraron los accesos temporales de Inicio docente tras la validación. El punto de entrada
+pendiente es el listado definitivo de estudiantes, que deberá invocar la ruta restringida a
+`DOCENTE` con `cursoId` y `estudianteId`.
