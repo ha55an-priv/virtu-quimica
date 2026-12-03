@@ -3,7 +3,8 @@
  * Ejecutar: node src/modules/quimica/services/contenidoMappers.test.cjs
  *
  * Los payloads son copias literales de las respuestas reales verificadas contra el
- * backend de producción el 2026-11-20 (ver docs/Q-13-unidades-lecciones-api.md).
+ * backend de producción (ver docs/Q-13-unidades-lecciones-api.md). Q-14 agregó las
+ * aserciones de los estados oficiales.
  */
 
 const assert = require('node:assert');
@@ -65,9 +66,9 @@ assert.equal(contenido.unidades[0].lecciones.length, 1);
 assert.equal(contenido.unidades[0].lecciones[0].id, 4);
 assert.equal(contenido.unidades[0].lecciones[0].unidadId, 4);
 assert.equal(contenido.unidades[0].descripcion, null);
-assert.equal(Object.hasOwn(contenido.unidades[0].lecciones[0], 'estado'), false);
-assert.equal(Object.hasOwn(contenido.unidades[0], 'estadoUnidad'), false);
-console.log('PASS: mapeo del contenido real de Química sin campos de progreso');
+assert.equal(contenido.unidades[0].lecciones[0].estado, 'PENDIENTE');
+assert.equal(contenido.unidades[0].estadoUnidad, 'PENDIENTE');
+console.log('PASS: mapeo del contenido real de Química con estados oficiales');
 
 const leccionReal = {
   status: 'success',
@@ -98,8 +99,8 @@ assert.ok(leccion.definicion.includes('enlaces químicos'));
 assert.ok(leccion.ejemplo.includes('NaCl'));
 assert.equal(leccion.unidad.materiaSlug, 'quimica');
 assert.equal(leccion.tiempoLimiteSegundos, null);
-assert.equal(Object.hasOwn(leccion, 'estadoEstudiante'), false);
-console.log('PASS: mapeo del detalle real sin progreso ni cuestionario');
+assert.equal(leccion.estadoEstudiante, 'PENDIENTE');
+console.log('PASS: mapeo del detalle real con progreso y cuestionario');
 
 const vacio = mapearContenido({ status: 'success', data: { ...contenidoReal.data, unidades: [] } });
 assert.deepEqual(vacio.unidades, []);

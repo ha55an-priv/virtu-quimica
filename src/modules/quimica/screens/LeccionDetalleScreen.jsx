@@ -1,11 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { brandColors, brandRadius, brandShadow } from '../../../config/brandTheme';
 import { spacing, typography } from '../../../config/theme';
+import EstadoProgresoLeccion from '../components/EstadoProgresoLeccion';
 import { mensajeErrorContenido } from '../services/contenidoMappers';
 import { obtenerLeccion } from '../services/contenidosService';
+import {
+  ROL_ESTUDIANTE,
+  errorContratoProgreso,
+  estadoDeLeccion,
+  explicacionProgresoLeccion,
+  mensajeErrorProgreso,
+  puedeMarcarLeccion,
+} from '../services/progresoLeccion';
+import { marcarLeccionEstudiada } from '../services/progresoLeccionService';
 
 function Seccion({ titulo, contenido }) {
   if (!contenido) return null;
@@ -18,18 +28,26 @@ function Seccion({ titulo, contenido }) {
 }
 
 /**
- * Detalle de una lección. No muestra progreso ni cuestionario (Sprint 2).
- * El contenido se obtiene de GET /lecciones/:id con el id real de la lista.
+ * Detalle de una lección con el progreso oficial de GET /lecciones/:id.
+ * Solo habilita el marcado manual de lecciones sin cuestionario y de una cuenta ESTUDIANTE.
+ * El backend sigue siendo la autoridad: la pantalla nunca calcula aprobación ni porcentajes.
  */
 export default function LeccionDetalleScreen({
   leccion,
+  rol,
   cargarLeccion = obtenerLeccion,
+  marcarEstudiada = marcarLeccionEstudiada,
   onVolver,
+  onLeccionActualizada,
 }) {
   const [detalle, setDetalle] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [intentos, setIntentos] = useState(0);
+  const [marcando, setMarcando] = useState(false);
+  const [errorMarcado, setErrorMarcado] = useState(null);
+  const [avisoMarcado, setAvisoMarcado] = useState(null);
+  const marcadoEnCurso = useRef(false);
 
   const idLeccion = leccion?.id;
   const idInvalido = idLeccion === null || idLeccion === undefined;
@@ -62,7 +80,44 @@ export default function LeccionDetalleScreen({
   const recargar = () => {
     setCargando(true);
     setError(null);
+    setErrorMarcado(null);
+    setAvisoMarcado(null);
     setIntentos((numero) => numero + 1);
+  };
+
+  const puedeMarcar = !cargandoMostrado && puedeMarcarLeccion(detalle, rol);
+  const estadoActual = detalle ? estadoDeLeccion(detalle) : null;
+  const explicacion =
+    detalle && (estadoActual !== null || rol === ROL_ESTUDIANTE)
+      ? explicacionProgresoLeccion(detalle, rol)
+      : null;
+
+  const marcarEstudiadaAhora = async () => {
+    if (marcadoEnCurso.current || !puedeMarcar) return;
+    marcadoEnCurso.current = true;
+    setMarcando(true);
+    setErrorMarcado(null);
+    setAvisoMarcado(null);
+    try {
+      const actualizacion = await marcarEstudiada(idLeccion);
+      if (
+        String(actualizacion?.leccionId) !== String(idLeccion) ||
+        actualizacion?.estado !== 'ESTUDIADO'
+      ) {
+        throw errorContratoProgreso();
+      }
+      // El estado aplicado es exactamente el que confirmó el servidor, no uno calculado aquí.
+      setDetalle((previo) =>
+        previo ? { ...previo, estadoEstudiante: actualizacion.estado } : previo,
+      );
+      setAvisoMarcado('El servidor registró esta lección como estudiada.');
+      if (typeof onLeccionActualizada === 'function') onLeccionActualizada(actualizacion);
+    } catch (fallo) {
+      setErrorMarcado(mensajeErrorProgreso(fallo));
+    } finally {
+      marcadoEnCurso.current = false;
+      setMarcando(false);
+    }
   };
 
   const sinContenido =
@@ -109,6 +164,46 @@ export default function LeccionDetalleScreen({
           <Text accessibilityRole="header" style={styles.title}>
             {detalle.titulo}
           </Text>
+
+          {estadoActual !== null ? (
+            <View style={styles.progreso}>
+              <EstadoProgresoLeccion leccion={detalle} />
+              {explicacion ? <Text style={styles.progresoTexto}>{explicacion}</Text> : null}
+            </View>
+          ) : explicacion ? (
+            <Text style={styles.progresoTexto}>{explicacion}</Text>
+          ) : null}
+
+          {puedeMarcar ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Marcar lección como estudiada"
+              accessibilityState={{ disabled: marcando, busy: marcando }}
+              disabled={marcando}
+              onPress={() => void marcarEstudiadaAhora()}
+              style={({ pressed }) => [
+                styles.button,
+                pressed && styles.buttonPressed,
+                marcando && styles.buttonDisabled,
+              ]}
+            >
+              <Text style={styles.buttonText}>
+                {marcando ? 'Registrando en el servidor…' : 'Marcar como estudiada'}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {errorMarcado ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {errorMarcado}
+            </Text>
+          ) : null}
+          {avisoMarcado ? (
+            <Text accessibilityRole="status" style={styles.aviso}>
+              {avisoMarcado}
+            </Text>
+          ) : null}
+
           <Seccion titulo="Definición" contenido={detalle.definicion} />
           <Seccion titulo="Ejemplo" contenido={detalle.ejemplo} />
           {sinContenido ? (
@@ -151,12 +246,19 @@ const styles = StyleSheet.create({
   button: {
     marginTop: spacing.sm,
     minHeight: 48,
+    alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     borderRadius: brandRadius.control,
     backgroundColor: brandColors.primary,
   },
+  buttonPressed: { backgroundColor: brandColors.pressed },
+  buttonDisabled: { backgroundColor: brandColors.disabled },
   buttonText: { color: brandColors.surface, fontSize: typography.body, fontWeight: '700' },
+  progreso: { gap: spacing.sm },
+  progresoTexto: { color: brandColors.muted, fontSize: typography.body, lineHeight: 22 },
+  error: { color: brandColors.errorText, fontSize: typography.body, lineHeight: 22 },
+  aviso: { color: brandColors.secondary, fontSize: typography.body, fontWeight: '700' },
   content: {
     width: '100%',
     maxWidth: 560,

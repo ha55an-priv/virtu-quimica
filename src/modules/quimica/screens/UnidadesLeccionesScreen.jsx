@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,19 +6,34 @@ import { brandColors, brandRadius, brandShadow } from '../../../config/brandThem
 import { spacing, typography } from '../../../config/theme';
 import { EducationHero } from '../../../shared/components/EducationLayout';
 import ChemistryIcon from '../components/ChemistryIcon';
+import EstadoProgresoLeccion from '../components/EstadoProgresoLeccion';
 import { mensajeErrorContenido } from '../services/contenidoMappers';
 import { obtenerContenidoQuimica } from '../services/contenidosService';
+import {
+  actualizarEstadoLeccionEnContenido,
+  aplicarLeccionActualizada,
+} from '../services/progresoLeccion';
 import LeccionDetalleScreen from './LeccionDetalleScreen';
 
 function UnidadCard({ unidad, onElegirLeccion }) {
   const total = unidad.totalLecciones ?? unidad.lecciones.length;
+  const resumenLecciones = total === 1 ? '1 lección' : `${total} lecciones`;
+  const sufijoUnidad =
+    unidad.estadoUnidad === 'ESTUDIADO'
+      ? ' · Unidad estudiada'
+      : unidad.estadoUnidad === 'PENDIENTE'
+        ? ' · Unidad pendiente'
+        : '';
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
         <ChemistryIcon type="book" />
         <View style={styles.cardTitle}>
           <Text style={styles.unidadTitulo}>{unidad.titulo}</Text>
-          <Text style={styles.meta}>{total === 1 ? '1 lección' : `${total} lecciones`}</Text>
+          <Text style={styles.meta}>
+            {resumenLecciones}
+            {sufijoUnidad}
+          </Text>
         </View>
       </View>
       {unidad.descripcion ? <Text style={styles.descripcion}>{unidad.descripcion}</Text> : null}
@@ -31,9 +46,12 @@ function UnidadCard({ unidad, onElegirLeccion }) {
           style={({ pressed }) => [styles.leccion, pressed && styles.leccionPressed]}
         >
           <Text style={styles.leccionOrden}>{leccion.orden ?? '—'}</Text>
-          <Text style={styles.leccionTitulo} numberOfLines={2}>
-            {leccion.titulo}
-          </Text>
+          <View style={styles.leccionInfo}>
+            <Text style={styles.leccionTitulo} numberOfLines={2}>
+              {leccion.titulo}
+            </Text>
+            <EstadoProgresoLeccion leccion={leccion} />
+          </View>
           <Text accessibilityElementsHidden style={styles.flecha}>
             ›
           </Text>
@@ -54,6 +72,8 @@ function UnidadCard({ unidad, onElegirLeccion }) {
 export default function UnidadesLeccionesScreen({
   cargarContenido = obtenerContenidoQuimica,
   onSelectLeccion,
+  rol,
+  leccionActualizada = null,
 }) {
   const [contenido, setContenido] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -82,6 +102,13 @@ export default function UnidadesLeccionesScreen({
     };
   }, [cargarContenido, intentos]);
 
+  // Punto de integración con Q-17: el dueño del intento entrega la lección que
+  // GET /lecciones/:id devolvió al volver del cuestionario. No se recalcula nada.
+  const contenidoMostrado = useMemo(
+    () => aplicarLeccionActualizada(contenido, leccionActualizada),
+    [contenido, leccionActualizada],
+  );
+
   const recargar = () => {
     setCargando(true);
     setError(null);
@@ -96,17 +123,23 @@ export default function UnidadesLeccionesScreen({
     setLeccionSeleccionada(leccion);
   };
 
+  const registrarProgreso = (actualizacion) => {
+    setContenido((previo) => actualizarEstadoLeccionEnContenido(previo, actualizacion));
+  };
+
   if (leccionSeleccionada) {
     return (
       <LeccionDetalleScreen
         key={String(leccionSeleccionada.id)}
         leccion={leccionSeleccionada}
+        rol={rol}
         onVolver={() => setLeccionSeleccionada(null)}
+        onLeccionActualizada={registrarProgreso}
       />
     );
   }
 
-  const unidades = contenido?.unidades ?? [];
+  const unidades = contenidoMostrado?.unidades ?? [];
   const sinUnidades = !cargando && !error && unidades.length === 0;
 
   return (
@@ -249,6 +282,7 @@ const styles = StyleSheet.create({
     minWidth: 20,
     textAlign: 'center',
   },
-  leccionTitulo: { flex: 1, color: brandColors.text, fontSize: typography.body },
+  leccionInfo: { flex: 1, gap: 4 },
+  leccionTitulo: { color: brandColors.text, fontSize: typography.body },
   flecha: { color: brandColors.muted, fontSize: 22 },
 });

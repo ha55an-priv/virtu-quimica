@@ -26,7 +26,7 @@ export function crearServicioResultados(cliente = httpClient) {
       return validarResultadoCuestionario(resultado);
     },
 
-    // El mapper de Q-13 omite estadoEstudiante; consultar el contrato original sin modificarlo.
+    // Q-17 valida el estadoEstudiante oficial sin recalcularlo a partir del intento.
     async consultarEstadoLeccion(leccionId, { signal } = {}) {
       const id = validarId(leccionId);
       const respuesta = await cliente.get(`/lecciones/${id}`, { signal });

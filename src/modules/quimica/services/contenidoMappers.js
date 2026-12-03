@@ -1,16 +1,25 @@
 /**
- * Mapeos puros de Q-13: convierten la forma real de la API al modelo de la app.
+ * Mapeos puros de contenido académico: convierten la forma real de la API al modelo de la app.
  *
- * Forma real verificada (Swagger 3.0.3 + backend de producción, 2026-11-20):
+ * Forma real verificada (Swagger 3.0.3 + backend de producción, 2026-12-02):
  * - GET /contenidos/quimica -> { status: 'success', data: { id, nombre, slug, resumen,
- *   estaHabilitado, unidades: [{ id, titulo, descripcion, orden, totalLecciones,
- *   lecciones: [{ id, titulo, orden, tieneCuestionario, cuestionarioId, estado }] }] } }
+ *   estaHabilitado, unidades: [{ id, titulo, descripcion, orden, estadoUnidad,
+ *   totalLecciones, lecciones: [{ id, titulo, orden, tieneCuestionario, cuestionarioId,
+ *   estado }] }] } }
  * - GET /lecciones/:id -> { status: 'success', data: { id, titulo, definicion, ejemplo,
  *   orden, unidad: { id, titulo, materia, materiaSlug }, tieneCuestionario,
  *   cuestionarioId, tiempoLimiteSegundos, estadoEstudiante } }
  *
- * `estado` y `estadoEstudiante` se descartan deliberadamente: progreso es Sprint 2.
+ * Q-14 conserva los estados que el backend calcula. No se derivan porcentajes ni se
+ * convierten valores desconocidos: un estado no reconocido se normaliza a `null`.
  */
+
+export const ESTADOS_PROGRESO = ['PENDIENTE', 'ESTUDIADO'];
+
+/** Solo acepta los valores publicados por el backend; nunca inventa un estado. */
+export function normalizarEstadoProgreso(valor) {
+  return ESTADOS_PROGRESO.includes(valor) ? valor : null;
+}
 
 function texto(valor, fallback = '') {
   return typeof valor === 'string' && valor.trim() ? valor.trim() : fallback;
@@ -36,6 +45,7 @@ export function mapearLeccionResumen(raw, unidadId = null) {
     unidadId: raw.unidadId ?? unidadId ?? null,
     tieneCuestionario: raw.tieneCuestionario === true,
     cuestionarioId: raw.cuestionarioId ?? null,
+    estado: normalizarEstadoProgreso(raw.estado),
   };
 }
 
@@ -49,6 +59,7 @@ export function mapearUnidad(raw) {
     titulo: texto(raw.titulo, 'Unidad sin título'),
     descripcion: texto(raw.descripcion) || null,
     orden: entero(raw.orden),
+    estadoUnidad: normalizarEstadoProgreso(raw.estadoUnidad),
     totalLecciones: entero(raw.totalLecciones) ?? lecciones.length,
     lecciones,
   };
@@ -88,6 +99,7 @@ export function mapearLeccionDetalle(payload) {
     tieneCuestionario: data.tieneCuestionario === true,
     cuestionarioId: data.cuestionarioId ?? null,
     tiempoLimiteSegundos: entero(data.tiempoLimiteSegundos),
+    estadoEstudiante: normalizarEstadoProgreso(data.estadoEstudiante),
   };
 }
 
