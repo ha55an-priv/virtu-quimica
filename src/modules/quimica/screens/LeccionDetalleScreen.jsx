@@ -141,7 +141,11 @@ export default function LeccionDetalleScreen({
     try {
       const referenciaLocalMs = Date.now();
       const intento = await iniciarIntento(detalle.cuestionarioId, { leccionId: idLeccion });
-      const flujo = crearCuestionarioConResultados({ intento, referenciaLocalMs });
+      const flujo = crearCuestionarioConResultados({
+        intento,
+        referenciaLocalMs,
+        cuestionarioId: detalle.cuestionarioId,
+      });
       setCuestionario({ fase: 'activo', flujo });
     } catch (fallo) {
       setCuestionario({

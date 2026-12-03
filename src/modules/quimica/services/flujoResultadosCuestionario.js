@@ -16,6 +16,8 @@ export function crearFlujoResultadosCuestionario({
   intentoYaFinalizado = false,
   finalizar = finalizarIntento,
   consultarLeccion = consultarEstadoLeccion,
+  consultarResultado,
+  vencido = false,
 }) {
   if (
     !Number.isSafeInteger(intentoId) ||
@@ -30,6 +32,7 @@ export function crearFlujoResultadosCuestionario({
   const oyentes = new Set();
   let promesaFinalizacion = null;
   let promesaRegreso = null;
+  let promesaConsulta = null;
   let estado = Object.freeze({
     fase: intentoYaFinalizado ? 'sin-resultados' : 'listo',
     resultado: null,
@@ -37,6 +40,11 @@ export function crearFlujoResultadosCuestionario({
     errorRegreso: null,
     leccionActualizada: null,
     finalizacionIniciada: intentoYaFinalizado,
+    vencido,
+    puedeConsultar: typeof consultarResultado === 'function',
+    consultando: false,
+    avisoConsulta: null,
+    errorConsulta: null,
   });
 
   function actualizar(cambios) {
@@ -74,7 +82,8 @@ export function crearFlujoResultadosCuestionario({
     },
     finalizar() {
       if (promesaFinalizacion) return promesaFinalizacion;
-      if (estado.finalizacionIniciada) return Promise.resolve(estado);
+      if (estado.finalizacionIniciada || estado.consultando || estado.fase !== 'listo')
+        return Promise.resolve(estado);
 
       // Guardar la promesa antes de notificar: protege también de llamadas sincrónicas repetidas.
       promesaFinalizacion = Promise.resolve()
@@ -86,10 +95,44 @@ export function crearFlujoResultadosCuestionario({
       actualizar({ fase: 'finalizando', finalizacionIniciada: true, error: null });
       return promesaFinalizacion;
     },
+    consultarResultadoOficial() {
+      if (promesaConsulta) return promesaConsulta;
+      if (
+        !estado.puedeConsultar ||
+        ['finalizando', 'actualizando-leccion', 'regresado'].includes(estado.fase)
+      )
+        return Promise.resolve(estado);
+      promesaConsulta = Promise.resolve()
+        .then(() => consultarResultado())
+        .then((resultado) =>
+          resultado === null
+            ? actualizar({
+                consultando: false,
+                avisoConsulta:
+                  'El historial todavía no ofrece un resultado de este intento. Esto no confirma su estado remoto.',
+              })
+            : actualizar({
+                fase: 'resultado',
+                resultado: prepararResultado(resultado),
+                finalizacionIniciada: true,
+                consultando: false,
+                error: null,
+              }),
+        )
+        .catch((error) =>
+          actualizar({ consultando: false, errorConsulta: mensajeErrorResultados(error) }),
+        )
+        .finally(() => {
+          promesaConsulta = null;
+        });
+      actualizar({ consultando: true, avisoConsulta: null, errorConsulta: null });
+      return promesaConsulta;
+    },
     volverALeccion(onVolver) {
       if (promesaRegreso) return promesaRegreso;
       if (
         !estado.finalizacionIniciada ||
+        estado.consultando ||
         estado.fase === 'finalizando' ||
         estado.fase === 'regresado' ||
         typeof onVolver !== 'function'

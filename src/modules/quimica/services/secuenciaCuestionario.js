@@ -133,6 +133,10 @@ export function reducirSecuencia(estado, accion) {
   const pregunta = obtenerPreguntaActual(estado);
   const cambiar = (datos) => Object.freeze({ ...estado, ...datos });
   switch (accion.tipo) {
+    case 'abrir-recuperacion':
+      return estado.fase === 'vencido' && !estado.envioPendiente
+        ? cambiar({ fase: 'recuperacion' })
+        : estado;
     case 'vencer':
       return ['pregunta', 'enviando', 'confirmada', 'incierto'].includes(estado.fase)
         ? cambiar({ fase: 'vencido' })

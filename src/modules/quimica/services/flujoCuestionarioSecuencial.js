@@ -56,6 +56,10 @@ export function crearFlujoCuestionarioSecuencial({
   return {
     obtenerEstado: () => estado,
     verificarTiempo,
+    abrirRecuperacion() {
+      verificarTiempo();
+      return actualizar({ tipo: 'abrir-recuperacion' });
+    },
     suscribir(notificar) {
       oyentes.add(notificar);
       return () => oyentes.delete(notificar);
