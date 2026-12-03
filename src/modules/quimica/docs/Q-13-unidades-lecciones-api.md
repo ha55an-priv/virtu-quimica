@@ -1,5 +1,9 @@
 # Q-13 · Unidades y lecciones desde API
 
+> Actualización Q-14 (2026-12-02): los estados de progreso que Q-13 descartaba ya se conservan
+> en los mapeos y se muestran en la interfaz. Ver
+> [Q-14-progreso-academico.md](Q-14-progreso-academico.md).
+
 Responsable: Randall · Rama: `feature/q-13-unidades-lecciones-api` · Base: `origin/development` (`fe38ecf`)
 
 ## 1. Alcance
@@ -107,9 +111,9 @@ vacío quedó implementado de todos modos para el caso de que el backend respond
 | `data.unidades[]`                                                  | `unidades[]`               | Array vacío se conserva como estado vacío.         |
 | `unidad.descripcion: null`                                         | `descripcion: null`        | No se inventa texto.                               |
 | `unidad.totalLecciones`                                            | `totalLecciones`           | Si falta, se calcula desde `lecciones.length`.     |
-| `leccion.estado`, `unidad.estadoUnidad`                            | —                          | Se descartan: progreso es Sprint 2.                |
+| `leccion.estado`, `unidad.estadoUnidad`                            | `estado`, `estadoUnidad`   | Q-14 los conserva y los muestra sin recalcular.    |
 | `data.tieneCuestionario`, `cuestionarioId`, `tiempoLimiteSegundos` | Se conservan en el detalle | Solo informativos; no se abre ningún cuestionario. |
-| `data.estadoEstudiante`                                            | —                          | Se descarta: progreso es Sprint 2.                 |
+| `data.estadoEstudiante`                                            | `estadoEstudiante`         | Q-14 lo conserva en el detalle de la lección.      |
 | `data.definicion`, `data.ejemplo`                                  | Igual                      | Si ambos son vacíos, se muestra estado vacío real. |
 
 ## 4. Servicios y estados
@@ -184,5 +188,5 @@ npx eslint <archivos tocados>
 
 - Lecciones consultables: **sí**, con datos reales del backend.
 - Bloqueo del backend: **ninguno**; 1 unidad y 1 lección disponibles.
-- Progreso y cuestionarios: **fuera de alcance** (Sprint 2).
+- Progreso y cuestionarios: **fuera de alcance de Q-13**; el progreso lo agrega Q-14.
 - Navegación a ruta de detalle de Q-12: **pendiente de Q-12**, resuelta por prop.
