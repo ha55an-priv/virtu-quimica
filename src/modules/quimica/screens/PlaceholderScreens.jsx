@@ -37,6 +37,14 @@ function InicioScreen({ navigation, nombreCompleto, docente = false }) {
         }
         illustration={<ChemistryIcon type="atom" inHero />}
       />
+      {docente && (
+        <EducationAction
+          title="Mis cursos"
+          description="Cursos asignados y supervisión de estudiantes."
+          icon={<ChemistryIcon type="book" />}
+          onPress={() => navigation.navigate(QUIMICA_ROUTES.cursosDocente)}
+        />
+      )}
       <EducationAction
         title="Lecciones"
         description="Unidades y temas de Química."

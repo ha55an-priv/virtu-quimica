@@ -7,6 +7,7 @@ import { brandColors, brandRadius } from '../config/brandTheme';
 import { spacing, typography } from '../config/theme';
 import {
   CatalogoScreen,
+  CursosDocenteScreen,
   FichaElementoScreen,
   InicioDocenteScreen,
   InicioEstudianteScreen,
@@ -109,6 +110,11 @@ export default function AppNavigator() {
       >
         {(props) => <UnidadesLeccionesScreen {...props} rol={session.profile.rol} />}
       </Stack.Screen>
+      {session.profile.rol === ROLES.docente && (
+        <Stack.Screen name={QUIMICA_ROUTES.cursosDocente} options={{ title: 'Mis cursos' }}>
+          {(props) => <CursosDocenteScreen {...props} rol={session.profile.rol} />}
+        </Stack.Screen>
+      )}
       {session.profile.rol === ROLES.docente && (
         <Stack.Screen
           name={QUIMICA_ROUTES.rendimientoEstudiante}
