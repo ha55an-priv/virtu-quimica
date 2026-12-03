@@ -144,6 +144,17 @@ const contenido = {
   ],
 };
 
+const contenidoEstudiado = {
+  ...contenido,
+  unidades: [
+    {
+      ...contenido.unidades[0],
+      estadoUnidad: 'ESTUDIADO',
+      lecciones: [{ ...contenido.unidades[0].lecciones[0], estado: 'ESTUDIADO' }],
+    },
+  ],
+};
+
 async function cargar(pantalla, vista) {
   pantalla.render(vista);
   const cancelar = pantalla.iniciarEfecto();
@@ -166,7 +177,13 @@ test('muestra el estado de la unidad y de cada lección informado por el servido
 });
 
 test('aplica la lección fresca de Q-17 y entrega el rol al detalle', async () => {
-  const pantalla = await montarPantalla({ cargarContenido: async () => contenido });
+  let consultas = 0;
+  const pantalla = await montarPantalla({
+    cargarContenido: async () => {
+      consultas++;
+      return consultas === 1 ? contenido : contenidoEstudiado;
+    },
+  });
   const vista = pantalla.abrir({ rol: 'ESTUDIANTE' });
   const cancelar = await cargar(pantalla, vista);
 
@@ -183,11 +200,54 @@ test('aplica la lección fresca de Q-17 y entrega el rol al detalle', async () =
 
   detalle.props.onLeccionActualizada({ leccionId: 4, estado: 'ESTUDIADO' });
   detalle.props.onVolver();
+  pantalla.render(vista);
+  const cancelarRefresco = pantalla.iniciarEfecto();
+  await ciclo();
   const listaActualizada = nodos(pantalla.render(vista)).find((nodo) => nodo.type === 'FlatList');
   const unidadActualizada = listaActualizada.props.renderItem({
     item: listaActualizada.props.data[0],
   });
+  assert.match(textos(unidadActualizada), /Unidad estudiada/);
   assert.match(textos(unidadActualizada), /Estudiada/);
+  cancelarRefresco();
+  cancelar();
+});
+
+test('BUG-04: consulta el árbol actualizado y muestra el estadoUnidad oficial al volver de Q-17', async () => {
+  let consultas = 0;
+  const pantalla = await montarPantalla({
+    cargarContenido: async () => {
+      consultas++;
+      return consultas === 1 ? contenido : contenidoEstudiado;
+    },
+  });
+  const vista = pantalla.abrir({ rol: 'ESTUDIANTE' });
+  const cancelar = await cargar(pantalla, vista);
+
+  const lista = nodos(pantalla.render(vista)).find((nodo) => nodo.type === 'FlatList');
+  const unidad = lista.props.renderItem({ item: contenido.unidades[0] });
+  nodos(unidad)
+    .find((nodo) => nodo.type === 'Pressable')
+    .props.onPress();
+
+  const detalle = nodos(pantalla.render(vista)).find(
+    (nodo) => nodo.type === 'LeccionDetalleScreen',
+  );
+  detalle.props.onLeccionActualizada({ leccionId: 4, estado: 'ESTUDIADO' });
+  detalle.props.onVolver();
+
+  assert.ok(nodos(pantalla.render(vista)).some((nodo) => nodo.type === 'ActivityIndicator'));
+  const cancelarRefresco = pantalla.iniciarEfecto();
+  await ciclo();
+
+  const listaActualizada = nodos(pantalla.render(vista)).find((nodo) => nodo.type === 'FlatList');
+  const unidadActualizada = listaActualizada.props.renderItem({
+    item: listaActualizada.props.data[0],
+  });
+  assert.equal(consultas, 2);
+  assert.match(textos(unidadActualizada), /Unidad estudiada/);
+  assert.match(textos(unidadActualizada), /Estudiada/);
+  cancelarRefresco();
   cancelar();
 });
 
