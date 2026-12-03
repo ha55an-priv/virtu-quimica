@@ -21,7 +21,7 @@ const { code } = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
 
 const ciclo = () => new Promise((resolve) => setImmediate(resolve));
 
-async function montarPantalla({ obtenerLeccion, marcarEstudiada }) {
+async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestionario }) {
   const modulos = await progreso;
   let estados = [];
   let referencias = [];
@@ -73,8 +73,14 @@ async function montarPantalla({ obtenerLeccion, marcarEstudiada }) {
       mensajeErrorContenido: (error) => error?.message ?? 'Error de contenido',
     },
     '../services/contenidosService': { obtenerLeccion },
+    '../services/cuestionarioConResultados': {
+      crearCuestionarioConResultados: ({ intento }) => ({ intento }),
+    },
+    '../services/cuestionariosService': { iniciarCuestionario },
+    '../services/identificadorAcademico': require('../services/identificadorAcademico.js'),
     '../services/progresoLeccion': modulos,
     '../services/progresoLeccionService': { marcarLeccionEstudiada: marcarEstudiada },
+    './CuestionarioSecuencialScreen': 'CuestionarioSecuencialScreen',
   };
   const sandbox = { exports: {}, AbortController, require: (name) => dependencias[name] };
   vm.runInNewContext(code, sandbox, { filename });
@@ -201,6 +207,49 @@ test('una lección con cuestionario no ofrece marcado manual', async () => {
   assert.match(textos(arbol), /Pendiente · cuestionario/);
   assert.match(textos(arbol), /4 respuestas correctas de 5/);
   assert.equal(boton(arbol, 'Marcar lección como estudiada'), undefined);
+  assert.ok(boton(arbol, 'Iniciar cuestionario'));
+  cancelar();
+});
+
+test('doble pulsación inicia una vez y el regreso aplica el progreso oficial al detalle y al listado', async () => {
+  let llamadas = 0;
+  let actualizacion;
+  let resolver;
+  const inicio = new Promise((resolve) => {
+    resolver = resolve;
+  });
+  const pantalla = await montarPantalla({
+    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+    iniciarCuestionario: (id, opciones) => {
+      llamadas++;
+      assert.equal(id, 30);
+      assert.equal(opciones.leccionId, 4);
+      return inicio;
+    },
+  });
+  const vista = pantalla.abrir({
+    leccion,
+    rol: 'ESTUDIANTE',
+    onLeccionActualizada: (progreso) => {
+      actualizacion = progreso;
+    },
+  });
+  const cancelar = await cargar(pantalla, vista);
+  const iniciar = boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress;
+  iniciar();
+  iniciar();
+  assert.equal(llamadas, 1);
+  assert.equal(boton(pantalla.render(vista), 'Iniciar cuestionario').props.disabled, true);
+  const intento = { data: { intentoId: 77 } };
+  resolver(intento);
+  await ciclo();
+  const cuestionario = pantalla.render(vista);
+  assert.equal(cuestionario.type, 'CuestionarioSecuencialScreen');
+  assert.equal(cuestionario.props.flujo.intento, intento);
+  await cuestionario.props.onVolver({ id: 4, estadoEstudiante: 'ESTUDIADO' });
+  assert.equal(actualizacion.leccionId, 4);
+  assert.equal(actualizacion.estado, 'ESTUDIADO');
+  assert.match(textos(pantalla.render(vista)), /Estudiada/);
   cancelar();
 });
 

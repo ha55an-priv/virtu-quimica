@@ -1,10 +1,11 @@
+import { responder as responderCuestionario } from './cuestionariosService';
 import { crearFlujoCuestionarioSecuencial } from './flujoCuestionarioSecuencial';
 import { crearFlujoResultadosCuestionario } from './flujoResultadosCuestionario';
 
 /** Q-16 posee una única instancia de Q-17 durante toda la vida del intento. */
 export function crearCuestionarioConResultados({
   intento,
-  responder,
+  responder = responderCuestionario,
   finalizar,
   consultarLeccion,
 }) {

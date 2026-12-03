@@ -87,17 +87,21 @@ export function obtenerPreguntaActual(estado) {
   return estado.intento?.preguntas[estado.indice] ?? null;
 }
 
-export function validarConfirmacionSecuencial(payload, estado) {
+export function datosConfirmacion(payload, preguntaId) {
   const datos = payload?.data;
-  if (
-    payload?.status !== 'success' ||
-    datos?.preguntaId !== obtenerPreguntaActual(estado)?.id ||
-    datos?.totalPreguntas !== 5 ||
-    datos?.respuestasConfirmadas !== estado.indice + 1
-  ) {
+  if (payload?.status !== 'success' || datos?.preguntaId !== preguntaId) {
+    throw errorContratoSecuencia('No se recibió una confirmación para la pregunta enviada.');
+  }
+  return datos;
+}
+
+export function validarConfirmacionSecuencial(payload, estado) {
+  const pregunta = obtenerPreguntaActual(estado);
+  const datos = datosConfirmacion(payload, pregunta.id);
+  if (datos.totalPreguntas !== 5 || datos?.respuestasConfirmadas !== estado.indice + 1) {
     throw errorContratoSecuencia('No se pudo verificar la confirmación de la pregunta actual.');
   }
-  const opciones = obtenerPreguntaActual(estado).opciones;
+  const { opciones } = pregunta;
   if (
     (datos.esCorrecta !== undefined && typeof datos.esCorrecta !== 'boolean') ||
     (datos.explicacion != null && typeof datos.explicacion !== 'string') ||

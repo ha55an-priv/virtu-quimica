@@ -7,6 +7,9 @@ import { spacing, typography } from '../../../config/theme';
 import EstadoProgresoLeccion from '../components/EstadoProgresoLeccion';
 import { mensajeErrorContenido } from '../services/contenidoMappers';
 import { obtenerLeccion } from '../services/contenidosService';
+import { crearCuestionarioConResultados } from '../services/cuestionarioConResultados';
+import { iniciarCuestionario } from '../services/cuestionariosService';
+import { esIdAcademico } from '../services/identificadorAcademico';
 import {
   ROL_ESTUDIANTE,
   errorContratoProgreso,
@@ -16,6 +19,7 @@ import {
   puedeMarcarLeccion,
 } from '../services/progresoLeccion';
 import { marcarLeccionEstudiada } from '../services/progresoLeccionService';
+import CuestionarioSecuencialScreen from './CuestionarioSecuencialScreen';
 
 function Seccion({ titulo, contenido }) {
   if (!contenido) return null;
@@ -37,6 +41,7 @@ export default function LeccionDetalleScreen({
   rol,
   cargarLeccion = obtenerLeccion,
   marcarEstudiada = marcarLeccionEstudiada,
+  iniciarIntento = iniciarCuestionario,
   onVolver,
   onLeccionActualizada,
 }) {
@@ -48,6 +53,8 @@ export default function LeccionDetalleScreen({
   const [errorMarcado, setErrorMarcado] = useState(null);
   const [avisoMarcado, setAvisoMarcado] = useState(null);
   const marcadoEnCurso = useRef(false);
+  const [cuestionario, setCuestionario] = useState({ fase: 'listo' });
+  const inicioSolicitado = useRef(false);
 
   const idLeccion = leccion?.id;
   const idInvalido = idLeccion === null || idLeccion === undefined;
@@ -87,6 +94,10 @@ export default function LeccionDetalleScreen({
 
   const puedeMarcar = !cargandoMostrado && puedeMarcarLeccion(detalle, rol);
   const estadoActual = detalle ? estadoDeLeccion(detalle) : null;
+  const puedeIniciar =
+    rol === ROL_ESTUDIANTE &&
+    detalle?.tieneCuestionario === true &&
+    esIdAcademico(detalle.cuestionarioId);
   const explicacion =
     detalle && (estadoActual !== null || rol === ROL_ESTUDIANTE)
       ? explicacionProgresoLeccion(detalle, rol)
@@ -122,6 +133,37 @@ export default function LeccionDetalleScreen({
 
   const sinContenido =
     !cargandoMostrado && !errorMostrado && detalle && !detalle.definicion && !detalle.ejemplo;
+
+  const iniciar = async () => {
+    if (inicioSolicitado.current || !puedeIniciar) return;
+    inicioSolicitado.current = true;
+    setCuestionario({ fase: 'iniciando' });
+    try {
+      const intento = await iniciarIntento(detalle.cuestionarioId, { leccionId: idLeccion });
+      const flujo = crearCuestionarioConResultados({ intento });
+      setCuestionario({ fase: 'activo', flujo });
+    } catch (fallo) {
+      setCuestionario({
+        fase: 'error',
+        error:
+          fallo?.code === 'Q16_CONTRATO_INVALIDO' ? fallo.message : mensajeErrorContenido(fallo),
+      });
+    }
+  };
+
+  const volverDelCuestionario = async (leccionActualizada) => {
+    const estado = leccionActualizada.estadoEstudiante;
+    await onLeccionActualizada?.({ leccionId: leccionActualizada.id, estado });
+    setDetalle((previo) => ({ ...previo, estadoEstudiante: estado }));
+    inicioSolicitado.current = false;
+    setCuestionario({ fase: 'listo' });
+  };
+
+  if (cuestionario.fase === 'activo') {
+    return (
+      <CuestionarioSecuencialScreen flujo={cuestionario.flujo} onVolver={volverDelCuestionario} />
+    );
+  }
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
@@ -191,6 +233,31 @@ export default function LeccionDetalleScreen({
                 {marcando ? 'Registrando en el servidor…' : 'Marcar como estudiada'}
               </Text>
             </Pressable>
+          ) : null}
+
+          {puedeIniciar ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Iniciar cuestionario"
+              accessibilityState={{
+                disabled: cuestionario.fase !== 'listo',
+                busy: cuestionario.fase === 'iniciando',
+              }}
+              disabled={cuestionario.fase !== 'listo'}
+              onPress={() => void iniciar()}
+              style={[styles.button, cuestionario.fase !== 'listo' && styles.buttonDisabled]}
+            >
+              <Text style={styles.buttonText}>
+                {cuestionario.fase === 'iniciando'
+                  ? 'Iniciando cuestionario…'
+                  : 'Iniciar cuestionario'}
+              </Text>
+            </Pressable>
+          ) : null}
+          {cuestionario.fase === 'error' ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              No se pudo confirmar el inicio. {cuestionario.error}
+            </Text>
           ) : null}
 
           {errorMarcado ? (

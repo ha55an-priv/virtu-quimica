@@ -1,6 +1,34 @@
 # Q-16 — Cuestionario secuencial
 
+## Integración actual con el servicio
+
+Desde una sesión de estudiante, abrir **Lecciones**, seleccionar una lección de Química con
+cuestionario y pulsar **Iniciar cuestionario**. Esta acción usa el identificador del
+cuestionario del detalle. El servicio valida el intento recibido y su correspondencia con
+la lección antes de abrir la secuencia.
+
+El controlador conserva el `intentoId` devuelto por el servidor para cada respuesta y la
+finalización. Tras la quinta respuesta, pulsar **Ver resultados** y **Finalizar cuestionario**.
+Comprobar la nota oficial, los aciertos, la aprobación y la retroalimentación. **Volver a la
+lección** consulta `GET /lecciones/:id` y aplica el estado oficial al detalle y al listado.
+
+Para una prueba manual en Expo Go, ejecutar `npm.cmd start` en Windows, escanear el QR e
+iniciar sesión en un entorno autorizado para evaluaciones. El inicio crea un intento real y
+la finalización puede actualizar la nota vigente. Una doble pulsación durante el inicio, un
+envío o el cierre debe producir una sola solicitud. La prueba automatizada usa un transporte
+aislado y no crea intentos reales.
+
+El contrato se contrastó nuevamente con el [Swagger de Virtu](https://backend-virtu.onrender.com/docs/).
+La aplicación conserva la finalización explícita tras cinco confirmaciones. Swagger también describe
+el cierre por vencimiento, pero queda pendiente verificar el comportamiento real al expirar, la
+recuperación de intentos interrumpidos y el reenvío seguro tras una respuesta perdida. Ante un inicio
+incierto, se bloquea otro POST mientras permanezca abierto el detalle. La integración conserva el
+intento en memoria mientras está abierta la pantalla y deja la autorización y las reglas de
+progreso al servidor.
+
 ## Rama y alcance
+
+Las secciones siguientes registran el alcance original de Q-16, previo a la integración anterior.
 
 Rama: `feature/q-16-cuestionario-secuencial`, creada desde
 `origin/feature/q-17-resultados-cuestionario`, commit `4cb342f544138fc70a6b09f622b53704527950bf`.
