@@ -51,6 +51,8 @@ export function crearFlujoCuestionarioSecuencial({
     return estado;
   }
 
+  verificarTiempo();
+
   return {
     obtenerEstado: () => estado,
     verificarTiempo,
@@ -58,9 +60,16 @@ export function crearFlujoCuestionarioSecuencial({
       oyentes.add(notificar);
       return () => oyentes.delete(notificar);
     },
-    seleccionar: (id) => actualizar({ tipo: 'seleccionar', id }),
-    siguiente: () => actualizar({ tipo: 'siguiente' }),
+    seleccionar(id) {
+      verificarTiempo();
+      return actualizar({ tipo: 'seleccionar', id });
+    },
+    siguiente() {
+      verificarTiempo();
+      return actualizar({ tipo: 'siguiente' });
+    },
     enviar() {
+      verificarTiempo();
       const pregunta = obtenerPreguntaActual(estado);
       if (solicitudes.has(pregunta?.id)) return solicitudes.get(pregunta.id);
       if (estado.fase !== 'pregunta' || estado.seleccionId === null) return Promise.resolve(estado);
@@ -72,9 +81,22 @@ export function crearFlujoCuestionarioSecuencial({
       });
       // Registrar antes de notificar: doble pulsación y callbacks sincrónicos comparten solicitud.
       const solicitud = Promise.resolve()
-        .then(() => responder(intentoId, cuerpo))
-        .then((payload) => actualizar({ tipo: 'confirmar', payload }))
-        .catch((error) => actualizar({ tipo: 'fallo', mensaje: mensajeErrorEnvio(error) }));
+        .then(() => {
+          verificarTiempo();
+          // La microtarea puede ejecutarse después del vencimiento, antes del POST.
+          if (estado.fase === 'vencido') return null;
+          return responder(intentoId, cuerpo);
+        })
+        .then((payload) => {
+          verificarTiempo();
+          return actualizar(
+            payload === null ? { tipo: 'cancelar-envio-local' } : { tipo: 'confirmar', payload },
+          );
+        })
+        .catch((error) => {
+          verificarTiempo();
+          return actualizar({ tipo: 'fallo', mensaje: mensajeErrorEnvio(error) });
+        });
       solicitudes.set(pregunta.id, solicitud);
       actualizar({ tipo: 'enviar' });
       return solicitud;
