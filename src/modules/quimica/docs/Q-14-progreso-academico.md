@@ -158,5 +158,5 @@ Ambos pasan en los archivos de Q-14.
 - Lección con cuestionario: **no** se puede marcar a mano; exige aprobar la evaluación.
 - Progreso posterior al cuestionario: **integrado mediante Q-17**; falta que Q-15/Q-16 se
   monten en la navegación real.
-- Porcentaje global (`GET /estudiantes/progreso`): existe en el backend, pero Q-14 no lo
-  presenta ni lo recalcula localmente.
+- Porcentaje global (`GET /estudiantes/progreso`): lo agrega
+  [Q-14b](Q-14b-progreso-global.md), mostrando el valor calculado por el servidor.
