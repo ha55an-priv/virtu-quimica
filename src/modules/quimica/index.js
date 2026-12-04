@@ -20,6 +20,8 @@ export {
 } from './screens/FichaElementoScreen';
 export { default as UnidadesLeccionesScreen } from './screens/UnidadesLeccionesScreen';
 export { default as RendimientoEstudianteScreen } from './screens/RendimientoEstudianteScreen';
+export { default as CursosDocenteScreen } from './screens/CursosDocenteScreen';
+export { default as EstudiantesCursoScreen } from './screens/EstudiantesCursoScreen';
 
 export function QuimicaHomeScreen() {
   return (
