@@ -5,11 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { brandColors, brandRadius, brandShadow } from '../../../config/brandTheme';
 import { spacing, typography } from '../../../config/theme';
 import EstadoProgresoLeccion from '../components/EstadoProgresoLeccion';
-import { mensajeErrorContenido } from '../services/contenidoMappers';
-import { obtenerLeccion } from '../services/contenidosService';
-import { crearCuestionarioConResultados } from '../services/cuestionarioConResultados';
-import { iniciarCuestionario } from '../services/cuestionariosService';
-import { esIdAcademico } from '../services/identificadorAcademico';
+import { mensajeErrorContenido } from '../services/contenidoMappers.js';
+import { obtenerLeccion } from '../services/contenidosService.js';
+import { crearCuestionarioConResultados } from '../services/cuestionarioConResultados.js';
+import { iniciarCuestionario } from '../services/cuestionariosService.js';
+import { esIdAcademico } from '../services/identificadorAcademico.js';
 import {
   ROL_ESTUDIANTE,
   errorContratoProgreso,
@@ -17,9 +17,9 @@ import {
   explicacionProgresoLeccion,
   mensajeErrorProgreso,
   puedeMarcarLeccion,
-} from '../services/progresoLeccion';
-import { marcarLeccionEstudiada } from '../services/progresoLeccionService';
-import CuestionarioSecuencialScreen from './CuestionarioSecuencialScreen';
+} from '../services/progresoLeccion.js';
+import { marcarLeccionEstudiada } from '../services/progresoLeccionService.js';
+import CuestionarioSecuencialScreen from './CuestionarioSecuencialScreen.jsx';
 
 function Seccion({ titulo, contenido }) {
   if (!contenido) return null;
@@ -29,6 +29,12 @@ function Seccion({ titulo, contenido }) {
       <Text style={styles.sectionBody}>{contenido}</Text>
     </View>
   );
+}
+
+function esFalloInicioConfirmado(fallo) {
+  if (typeof fallo?.response?.status === 'number') return true;
+  if (fallo?.code === 'Q16_CONTRATO_INVALIDO') return true;
+  return false;
 }
 
 /**
@@ -89,6 +95,8 @@ export default function LeccionDetalleScreen({
     setError(null);
     setErrorMarcado(null);
     setAvisoMarcado(null);
+    inicioSolicitado.current = false;
+    setCuestionario({ fase: 'listo' });
     setIntentos((numero) => numero + 1);
   };
 
@@ -117,7 +125,6 @@ export default function LeccionDetalleScreen({
       ) {
         throw errorContratoProgreso();
       }
-      // El estado aplicado es exactamente el que confirmó el servidor, no uno calculado aquí.
       setDetalle((previo) =>
         previo ? { ...previo, estadoEstudiante: actualizacion.estado } : previo,
       );
@@ -136,6 +143,7 @@ export default function LeccionDetalleScreen({
 
   const iniciar = async () => {
     if (inicioSolicitado.current || !puedeIniciar) return;
+    if (cuestionario.fase === 'incierto') return;
     inicioSolicitado.current = true;
     setCuestionario({ fase: 'iniciando' });
     try {
@@ -148,10 +156,18 @@ export default function LeccionDetalleScreen({
       });
       setCuestionario({ fase: 'activo', flujo });
     } catch (fallo) {
+      if (esFalloInicioConfirmado(fallo)) {
+        inicioSolicitado.current = false;
+        setCuestionario({
+          fase: 'error',
+          error:
+            fallo?.code === 'Q16_CONTRATO_INVALIDO' ? fallo.message : mensajeErrorContenido(fallo),
+        });
+        return;
+      }
       setCuestionario({
-        fase: 'error',
-        error:
-          fallo?.code === 'Q16_CONTRATO_INVALIDO' ? fallo.message : mensajeErrorContenido(fallo),
+        fase: 'incierto',
+        error: `${mensajeErrorContenido(fallo)} No es posible comprobar si el servidor registró el intento; regresa a la lección sin reenviar automáticamente.`,
       });
     }
   };
@@ -164,7 +180,7 @@ export default function LeccionDetalleScreen({
     setCuestionario({ fase: 'listo' });
   };
 
-const salirDelCuestionario = () => {
+  const salirDelCuestionario = () => {
     inicioSolicitado.current = false;
     setCuestionario({ fase: 'listo' });
     recargar();
@@ -179,15 +195,9 @@ const salirDelCuestionario = () => {
       />
     );
   }
-  if (cuestionario.fase === 'activo') {
-    return (
-      <CuestionarioSecuencialScreen
-        flujo={cuestionario.flujo}
-        onVolver={volverDelCuestionario}
-        onSalir={salirDelCuestionario}
-      />
-    );
-  }
+
+  const botonInicioHabilitado =
+    cuestionario.fase === 'listo' || cuestionario.fase === 'error';
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
@@ -264,12 +274,12 @@ const salirDelCuestionario = () => {
               accessibilityRole="button"
               accessibilityLabel="Iniciar cuestionario"
               accessibilityState={{
-                disabled: cuestionario.fase !== 'listo',
+                disabled: !botonInicioHabilitado,
                 busy: cuestionario.fase === 'iniciando',
               }}
-              disabled={cuestionario.fase !== 'listo'}
+              disabled={!botonInicioHabilitado}
               onPress={() => void iniciar()}
-              style={[styles.button, cuestionario.fase !== 'listo' && styles.buttonDisabled]}
+              style={[styles.button, !botonInicioHabilitado && styles.buttonDisabled]}
             >
               <Text style={styles.buttonText}>
                 {cuestionario.fase === 'iniciando'
@@ -278,7 +288,7 @@ const salirDelCuestionario = () => {
               </Text>
             </Pressable>
           ) : null}
-          {cuestionario.fase === 'error' ? (
+          {['error', 'incierto'].includes(cuestionario.fase) ? (
             <Text accessibilityRole="alert" style={styles.error}>
               No se pudo confirmar el inicio. {cuestionario.error}
             </Text>

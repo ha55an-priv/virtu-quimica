@@ -1,4 +1,5 @@
-import { normalizarEstadoProgreso } from './contenidoMappers';
+import { normalizarEstadoProgreso } from './contenidoMappers.js';
+import { mensajeErrorContenido } from './contenidoMappers.js';
 
 export const CODIGO_CONTRATO_PROGRESO = 'Q14_CONTRATO_INVALIDO';
 export const ROL_ESTUDIANTE = 'ESTUDIANTE';

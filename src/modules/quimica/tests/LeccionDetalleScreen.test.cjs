@@ -71,15 +71,26 @@ async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestion
       return require('react').createElement('Text', null, texto);
     },
     '../services/contenidoMappers': require('../services/contenidoMappers.js'),
+    '../services/contenidoMappers.js': require('../services/contenidoMappers.js'),
     '../services/contenidosService': { obtenerLeccion },
+    '../services/contenidosService.js': { obtenerLeccion },
     '../services/cuestionarioConResultados': {
       crearCuestionarioConResultados: (opciones) => ({ ...opciones }),
     },
+    '../services/cuestionarioConResultados.js': {
+      crearCuestionarioConResultados: (opciones) => ({ ...opciones }),
+    },
     '../services/cuestionariosService': { iniciarCuestionario },
+    '../services/cuestionariosService.js': { iniciarCuestionario },
     '../services/identificadorAcademico': require('../services/identificadorAcademico.js'),
+    '../services/identificadorAcademico.js': require('../services/identificadorAcademico.js'),
     '../services/progresoLeccion': modulos,
+    '../services/progresoLeccion.js': modulos,
     '../services/progresoLeccionService': { marcarLeccionEstudiada: marcarEstudiada },
+    '../services/progresoLeccionService.js': { marcarLeccionEstudiada: marcarEstudiada },
     './CuestionarioSecuencialScreen': 'CuestionarioSecuencialScreen',
+    './CuestionarioSecuencialScreen.jsx': 'CuestionarioSecuencialScreen',
+    
   };
   const sandbox = { exports: {}, AbortController, require: (name) => dependencias[name] };
   vm.runInNewContext(code, sandbox, { filename });
@@ -386,5 +397,67 @@ test('un 400 del backend conserva PENDIENTE y no inventa una aprobación', async
   assert.match(textos(arbol), /Pendiente/);
   assert.doesNotMatch(textos(arbol), /Estudiada/);
   assert.ok(boton(arbol, 'Marcar lección como estudiada'));
+  cancelar();
+});
+
+test('la pérdida de conexión al iniciar informa que no se puede comprobar y no envía un segundo POST', async () => {
+  let llamadas = 0;
+  let volvió = 0;
+  const pantalla = await montarPantalla({
+    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+    iniciarCuestionario: async () => {
+      llamadas++;
+      throw Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
+    },
+  });
+  const vista = pantalla.abrir({ leccion, rol: 'ESTUDIANTE', onVolver: () => volvió++ });
+  const cancelar = await cargar(pantalla, vista);
+  const iniciar = boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress;
+  iniciar();
+  await ciclo();
+  const detalle = pantalla.render(vista);
+  assert.match(textos(detalle), /No se pudo confirmar el inicio/);
+  assert.match(textos(detalle), /No se pudo conectar con el servidor/);
+  assert.match(textos(detalle), /No es posible comprobar si el servidor registró el intento/);
+  assert.equal(boton(detalle, 'Iniciar cuestionario').props.disabled, true);
+  assert.equal(
+    nodos(detalle).some((nodo) => nodo.type === 'CuestionarioSecuencialScreen'),
+    false,
+  );
+  iniciar();
+  assert.equal(llamadas, 1);
+  boton(detalle, 'Volver a unidades y lecciones').props.onPress();
+  assert.equal(volvió, 1);
+  assert.equal(llamadas, 1);
+  cancelar();
+});
+
+test('BUG-03: un fallo confirmado del servidor habilita nuevamente Iniciar cuestionario para reintentar', async () => {
+  let llamadas = 0;
+  const pantalla = await montarPantalla({
+    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+    iniciarCuestionario: async () => {
+      llamadas++;
+      if (llamadas === 1) {
+        throw { response: { status: 500 } };
+      }
+      return { data: { intentoId: 88 } };
+    },
+  });
+  const vista = pantalla.abrir({ leccion, rol: 'ESTUDIANTE' });
+  const cancelar = await cargar(pantalla, vista);
+
+  boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress();
+  await ciclo();
+  const conError = pantalla.render(vista);
+  assert.match(textos(conError), /No se pudo confirmar el inicio/);
+  assert.equal(boton(conError, 'Iniciar cuestionario').props.disabled, false);
+
+  boton(conError, 'Iniciar cuestionario').props.onPress();
+  await ciclo();
+  const activo = pantalla.render(vista);
+  assert.equal(llamadas, 2);
+  assert.equal(activo.type, 'CuestionarioSecuencialScreen');
+  assert.equal(activo.props.flujo.intento.data.intentoId, 88);
   cancelar();
 });
