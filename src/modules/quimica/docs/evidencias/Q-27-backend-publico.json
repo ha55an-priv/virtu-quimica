@@ -1,0 +1,190 @@
+{
+  "alcance": "Solo GET sin autenticación. No valida flujos positivos ni modifica datos.",
+  "baseUrl": "https://backend-virtu.onrender.com/api",
+  "ejecutadoEnUtc": "2026-12-01T14:37:42.490Z",
+  "pruebas": [
+    {
+      "id": "P01",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/docs/swagger-ui-init.js",
+      "http": 200,
+      "openapi": "3.0.3",
+      "version": "1.2.0"
+    },
+    {
+      "id": "P02",
+      "estado": "PASÓ",
+      "metodo": "INSPECCIÓN",
+      "ruta": "/docs/swagger-ui-init.js",
+      "http": 200,
+      "validacion": "Presencia de rutas/métodos y campos de respuesta; no se ejecutan POST."
+    },
+    {
+      "id": "P03",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/auth/me",
+      "http": 401,
+      "json": true,
+      "exponeDatos": false,
+      "validacion": "Se esperaba rechazo anónimo 401/403, sin data."
+    },
+    {
+      "id": "P04",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/contenidos/quimica",
+      "http": 401,
+      "json": true,
+      "exponeDatos": false,
+      "validacion": "Se esperaba rechazo anónimo 401/403, sin data."
+    },
+    {
+      "id": "P05",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/estudiantes/progreso",
+      "http": 401,
+      "json": true,
+      "exponeDatos": false,
+      "validacion": "Se esperaba rechazo anónimo 401/403, sin data."
+    },
+    {
+      "id": "P06",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/glosarios/quimica",
+      "http": 401,
+      "json": true,
+      "exponeDatos": false,
+      "validacion": "Se esperaba rechazo anónimo 401/403, sin data."
+    },
+    {
+      "id": "P07",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/docente/cursos",
+      "http": 401,
+      "json": true,
+      "exponeDatos": false,
+      "validacion": "Se esperaba rechazo anónimo 401/403, sin data."
+    },
+    {
+      "id": "P08",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/contenidos",
+      "http": 401,
+      "json": true,
+      "exponeDatos": false,
+      "validacion": "Se esperaba rechazo anónimo 401/403, sin data."
+    }
+  ],
+  "contratos": [
+    {
+      "ruta": "/auth/login",
+      "metodo": "POST",
+      "presente": true,
+      "bearer": false,
+      "codigosDocumentados": ["200", "400", "401"],
+      "camposCuerpo": ["username", "password"]
+    },
+    {
+      "ruta": "/auth/me",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200", "401"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/contenidos",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/contenidos/{slug}",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200", "403", "404"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/lecciones/{id}",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200", "404"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/estudiantes/progreso",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/glosarios/{materia}",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/cuestionarios/{id}/iniciar",
+      "metodo": "POST",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["201"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/intentos/{id}/responder",
+      "metodo": "POST",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200", "400"],
+      "camposCuerpo": ["preguntaId", "opcionSeleccionadaId"]
+    },
+    {
+      "ruta": "/intentos/{id}/finalizar",
+      "metodo": "POST",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/docente/cursos",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200", "403"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/docente/cursos/{cursoId}/estudiantes",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200", "403"],
+      "camposCuerpo": []
+    },
+    {
+      "ruta": "/docente/estudiantes/{estudianteId}/lecciones/{leccionId}",
+      "metodo": "GET",
+      "presente": true,
+      "bearer": true,
+      "codigosDocumentados": ["200"],
+      "camposCuerpo": []
+    }
+  ]
+}

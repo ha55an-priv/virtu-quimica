@@ -73,7 +73,7 @@ async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestion
     '../services/contenidoMappers': require('../services/contenidoMappers.js'),
     '../services/contenidosService': { obtenerLeccion },
     '../services/cuestionarioConResultados': {
-      crearCuestionarioConResultados: ({ intento }) => ({ intento }),
+      crearCuestionarioConResultados: (opciones) => ({ ...opciones }),
     },
     '../services/cuestionariosService': { iniciarCuestionario },
     '../services/identificadorAcademico': require('../services/identificadorAcademico.js'),
@@ -245,11 +245,50 @@ test('doble pulsación inicia una vez y el regreso aplica el progreso oficial al
   const cuestionario = pantalla.render(vista);
   assert.equal(cuestionario.type, 'CuestionarioSecuencialScreen');
   assert.equal(cuestionario.props.flujo.intento, intento);
+  assert.equal(cuestionario.props.flujo.cuestionarioId, 30);
+  assert.ok(Number.isFinite(cuestionario.props.flujo.referenciaLocalMs));
   await cuestionario.props.onVolver({ id: 4, estadoEstudiante: 'ESTUDIADO' });
   assert.equal(actualizacion.leccionId, 4);
   assert.equal(actualizacion.estado, 'ESTUDIADO');
   assert.match(textos(pantalla.render(vista)), /Estudiada/);
   cancelar();
+});
+
+test('BUG-01/BUG-02: onSalir regresa al detalle y refresca sin modificar progreso ni iniciar otro intento', async () => {
+  let inicios = 0,
+    lecturas = 0,
+    actualizaciones = 0;
+  const pantalla = await montarPantalla({
+    obtenerLeccion: async () => {
+      lecturas++;
+      if (lecturas > 1) throw new Error('red');
+      return { ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 };
+    },
+    iniciarCuestionario: async () => {
+      inicios++;
+      return { data: { intentoId: 91 } };
+    },
+  });
+  const vista = pantalla.abrir({
+    leccion,
+    rol: 'ESTUDIANTE',
+    onLeccionActualizada: () => actualizaciones++,
+  });
+  const limpiar = await cargar(pantalla, vista);
+  boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress();
+  await ciclo();
+  const cuestionario = pantalla.render(vista);
+  assert.equal(typeof cuestionario.props.onSalir, 'function');
+  cuestionario.props.onSalir();
+  assert.notEqual(pantalla.render(vista).type, 'CuestionarioSecuencialScreen');
+  const limpiarRecarga = pantalla.iniciarEfecto();
+  await ciclo();
+  assert.match(textos(pantalla.render(vista)), /No se pudo/);
+  assert.equal(inicios, 1);
+  assert.equal(lecturas, 2);
+  assert.equal(actualizaciones, 0);
+  limpiarRecarga();
+  limpiar();
 });
 
 test('una cuenta DOCENTE ve el estado pero no puede marcar progreso ajeno', async () => {

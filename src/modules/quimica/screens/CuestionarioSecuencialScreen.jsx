@@ -1,12 +1,13 @@
-import { useSyncExternalStore } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useSyncExternalStore } from 'react';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { brandColors, brandRadius } from '../../../config/brandTheme';
 import { spacing, typography } from '../../../config/theme';
 import { EducationCard, EducationScreen } from '../../../shared/components/EducationLayout';
 import RetroalimentacionRespuesta from '../components/RetroalimentacionRespuesta';
-import { obtenerPreguntaActual } from '../services/secuenciaCuestionario';
-import ResultadosCuestionarioScreen from './ResultadosCuestionarioScreen';
+import { obtenerPreguntaActual } from '../services/secuenciaCuestionario.js';
+import { vigilarTiempoIntento } from '../services/tiempoIntento.js';
+import ResultadosCuestionarioScreen from './ResultadosCuestionarioScreen.jsx';
 
 const sinIntento = Object.freeze({ fase: 'vacio', intento: null, confirmadas: 0 });
 
@@ -15,6 +16,7 @@ export function VistaCuestionarioSecuencial({
   onSeleccionar,
   onEnviar,
   onSiguiente,
+  onRecuperar,
   onSalir,
 }) {
   const pregunta = obtenerPreguntaActual(estado);
@@ -55,6 +57,43 @@ export function VistaCuestionarioSecuencial({
             </Pressable>
           ) : null}
         </View>
+      ) : null}
+      {estado.fase === 'vencido' ? (
+        <EducationCard>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>
+            El tiempo del cuestionario ha terminado.
+          </Text>
+          <Text style={styles.body}>
+            Las respuestas están bloqueadas. El servidor determina el resultado oficial.
+          </Text>
+          {estado.envioPendiente ? (
+            <Text accessibilityLiveRegion="polite" style={styles.body}>
+              Hay un envío pendiente de confirmación. No se reenviará. Puedes esperar o salir.
+            </Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver estado o resultados"
+            accessibilityState={{
+              disabled: estado.envioPendiente || typeof onRecuperar !== 'function',
+            }}
+            disabled={estado.envioPendiente || typeof onRecuperar !== 'function'}
+            onPress={onRecuperar}
+            style={[styles.button, estado.envioPendiente && styles.disabled]}
+          >
+            <Text style={styles.buttonText}>Ver estado o resultados</Text>
+          </Pressable>
+        </EducationCard>
+      ) : null}
+      {estado.fase === 'vencido' && typeof onSalir === 'function' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Salir del cuestionario"
+          onPress={onSalir}
+          style={styles.button}
+        >
+          <Text style={styles.buttonText}>Salir del cuestionario</Text>
+        </Pressable>
       ) : null}
 
       {pregunta && estado.fase !== 'completado' ? (
@@ -141,14 +180,21 @@ export function VistaCuestionarioSecuencial({
 
 function CuestionarioConFlujo({ flujo, onVolver, onSalir }) {
   const estado = useSyncExternalStore(flujo.suscribir, flujo.obtenerEstado, flujo.obtenerEstado);
-  const resultados = estado.fase === 'completado' ? flujo.obtenerFlujoResultados?.() : null;
-  if (resultados) return <ResultadosCuestionarioScreen flujo={resultados} onVolver={onVolver} />;
+  useEffect(() => vigilarTiempoIntento(flujo, AppState), [flujo]);
+  const resultados = ['completado', 'recuperacion'].includes(estado.fase)
+    ? flujo.obtenerFlujoResultados?.()
+    : null;
+  if (resultados)
+    return (
+      <ResultadosCuestionarioScreen flujo={resultados} onVolver={onVolver} onSalir={onSalir} />
+    );
   return (
     <VistaCuestionarioSecuencial
       estado={estado}
       onSeleccionar={flujo.seleccionar}
       onEnviar={() => void flujo.enviar()}
       onSiguiente={flujo.siguiente}
+      onRecuperar={flujo.abrirRecuperacion}
       onSalir={onSalir}
     />
   );

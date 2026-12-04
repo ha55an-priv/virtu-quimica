@@ -1,0 +1,78 @@
+{
+  "fecha": "2026-12-02",
+  "base": "b689299775a2abbe7c2b22311f2ff13e312ca50c",
+  "rama": "feature/q-32-testing-panel-docente",
+  "entorno": {
+    "node": "v24.20.0",
+    "npm": "11.19.0",
+    "cuentasAutorizadas": false,
+    "androidAutorizado": false
+  },
+  "tests": {
+    "total": 182,
+    "aprobadas": 177,
+    "fallidas": 5,
+    "omitidas": 0,
+    "fallos": [
+      "el catálogo real cumple contrato y reglas de datos reales (10 elementos)",
+      "cada elemento trae los campos requeridos y coincide con la tabla de referencia",
+      "la fuente declara su alcance sin afirmar los 118 elementos",
+      "opcionales reales: He, Be y F no traen ejemploOpcional; todos traen clasificación y descripción",
+      "alcance honesto: completo=false, total coincide, sin ficticios y verificación coherente"
+    ]
+  },
+  "prs": [
+    {
+      "number": 22,
+      "title": "Q-14b: mostrar progreso global del estudiante",
+      "state": "open",
+      "merged": false,
+      "mergedAt": null,
+      "head": "feature/q-14b-progreso-global",
+      "base": "development",
+      "url": "https://github.com/ha55an-priv/virtu-quimica/pull/22",
+      "mergeCommit": "fe6bad3006f1fb5c5d456b7eff4751249c66d0b8"
+    },
+    {
+      "number": 21,
+      "title": "Q-14: registrar y consultar progreso académico",
+      "state": "closed",
+      "merged": true,
+      "mergedAt": "2026-12-03T01:43:14Z",
+      "head": "feature/q-14-progreso-academico",
+      "base": "development",
+      "url": "https://github.com/ha55an-priv/virtu-quimica/pull/21",
+      "mergeCommit": "b689299775a2abbe7c2b22311f2ff13e312ca50c"
+    },
+    {
+      "number": 20,
+      "title": "feat: rendimiento del estudiante",
+      "state": "closed",
+      "merged": true,
+      "mergedAt": "2026-12-02T04:07:29Z",
+      "head": "Hassan-rendimiento-estudiante",
+      "base": "development",
+      "url": "https://github.com/ha55an-priv/virtu-quimica/pull/20",
+      "mergeCommit": "ca32c7e60b7d335fc438f6faf757d84443ab2170"
+    },
+    {
+      "number": 19,
+      "title": "test(Q-27): pruebas integrales y documentación de Virtu Química",
+      "state": "open",
+      "merged": false,
+      "mergedAt": null,
+      "head": "feature/q-27-pruebas-integrales",
+      "base": "development",
+      "url": "https://github.com/ha55an-priv/virtu-quimica/pull/19",
+      "mergeCommit": "a1dbef5a16e371668c8187536e8296e02ebcab5d"
+    }
+  ],
+  "dependencias": {
+    "Q20": "No integrada en esta base; no se identifico PR",
+    "Q21": "No integrada en esta base; no se identifico PR",
+    "Q22": "Integrada en PR #20; acceso desde listados pendiente",
+    "Q25": "Recorrido docente incompleto; no se identifico PR",
+    "Q31": "Poblacion academica no confirmada sin cuentas autorizadas"
+  },
+  "nota": "La consulta REST de PR no tiene filtro de autor. Q-27 sigue abierta, sin incorporar su correccion de cinco tests."
+}

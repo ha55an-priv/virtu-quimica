@@ -90,9 +90,13 @@ test('cruce con el glosario real (Q-23): el único elemento común coincide en l
   assert.ok(local.descripcion);
 });
 
-test('la fuente declara su alcance sin afirmar los 118 elementos', () => {
+test('la fuente declara 118 elementos y su colección completa cubre Z=1..118', () => {
   const m = obtenerMetadatosCatalogo();
-  assert.equal(m.completo, false);
+  assert.equal(m.completo, true);
   assert.equal(m.totalElementos, obtenerElementosQuimicos().length);
-  assert.ok(obtenerElementosQuimicos().length < 118);
+  assert.equal(obtenerElementosQuimicos().length, 118);
+  assert.deepEqual(
+    obtenerElementosQuimicos().map((e) => e.numeroAtomico),
+    Array.from({ length: 118 }, (_, i) => i + 1),
+  );
 });
