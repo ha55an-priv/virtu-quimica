@@ -35,10 +35,13 @@ function cargarPantalla(secuencia, tiempo, efectos = []) {
       StyleSheet: { create: (styles) => styles },
     },
     '../../../config/theme': { spacing: { sm: 8, md: 16 }, typography: { body: 16, title: 24 } },
-    '../../../config/brandTheme': { brandColors: {}, brandRadius: { control: 12 } },
+    '../../../config/brandTheme': {
+      brandColors: { primary: '#123B6D', errorText: '#942D38' },
+      brandRadius: { control: 12 },
+    },
     '../../../shared/components/EducationLayout': {
       EducationCard: 'EducationCard',
-      EducationScreen: 'EducationScreen',
+      EducationScreen,
       EducationHero: 'EducationHero',
     },
     '../services/secuenciaCuestionario': secuencia,
@@ -80,6 +83,10 @@ function cargarPantalla(secuencia, tiempo, efectos = []) {
     return sandbox.exports;
   }
   return cargar(path.join(__dirname, '../screens/CuestionarioSecuencialScreen.jsx')).default;
+}
+
+function EducationScreen({ fixedHeader, children }) {
+  return { type: 'EducationScreen', props: { children: [fixedHeader, children] } };
 }
 
 function nodos(elemento) {
@@ -431,4 +438,125 @@ test('BUG-01: la pantalla registra y libera el efecto del vigilante con su flujo
   limpiar();
   assert.equal(limpiezas, 1);
   assert.equal(typeof tiempo.vigilarTiempoIntento, 'function');
+});
+test('el contador muestra la duración recibida, conserva el plazo y se sincroniza al volver', async () => {
+  const [secuencia, , , , tiempo] = await modulos;
+  const inicio = 10_000;
+  let ahora = inicio;
+  const { flujo } = await preparar({
+    ahora: () => ahora,
+    referenciaLocalMs: inicio,
+    cambiosIntento: ({ data }) => {
+      data.tiempoLimiteSegundos = 65;
+    },
+  });
+  const efectos = [];
+  let tick;
+  let cambiarAppState;
+  let intervalos = 0;
+  let intervalosCancelados = 0;
+  let listenersEliminados = 0;
+  const Pantalla = cargarPantalla(
+    secuencia,
+    {
+      vigilarTiempoIntento: (flujoVigilado) =>
+        tiempo.vigilarTiempoIntento(
+          flujoVigilado,
+          {
+            addEventListener: (evento, callback) => {
+              assert.equal(evento, 'change');
+              cambiarAppState = callback;
+              return { remove: () => listenersEliminados++ };
+            },
+          },
+          {
+            programar: (callback, ms) => {
+              assert.equal(ms, 1000);
+              tick = callback;
+              return ++intervalos;
+            },
+            cancelar: (intervalo) => {
+              assert.equal(intervalo, 1);
+              intervalosCancelados++;
+            },
+          },
+        ),
+    },
+    efectos,
+  );
+  const render = () => Pantalla({ flujo });
+  function verificarIndicador(valor, color) {
+    const indicador = nodos(render()).find(
+      (nodo) => nodo.props?.accessibilityLabel === 'Tiempo restante: ' + valor,
+    );
+    assert.ok(indicador, 'Debe mostrarse el tiempo ' + valor);
+    const texto = nodos(indicador).find((nodo) => nodo.props?.children === valor);
+    assert.match(textos(indicador), /Tiempo restante/);
+    assert.equal(texto.props.children, valor);
+    assert.equal(texto.props.style[1].color, color);
+  }
+
+  const pantalla = render();
+  const vista = pantalla.type(pantalla.props);
+  const layout = vista.type(vista.props);
+  assert.match(
+    textos(layout.props.fixedHeader),
+    /Pregunta 1 de 5[\s\S]*Tiempo restante[\s\S]*01:05/,
+  );
+  assert.doesNotMatch(textos(layout.props.children), /01:05/);
+  assert.equal(efectos.length, 1);
+  const limpiar = efectos[0]();
+  try {
+    verificarIndicador('01:05', '#123B6D');
+    const instanteInicial = flujo.obtenerEstado();
+    ahora += 500;
+    tick();
+    assert.equal(flujo.obtenerEstado(), instanteInicial);
+    ahora += 500;
+    tick();
+    verificarIndicador('01:04', '#123B6D');
+
+    radios(render())[0].props.onPress();
+    await flujo.enviar();
+    boton(render(), 'Siguiente').props.onPress();
+    assert.match(textos(render()), /Pregunta 2 de 5/);
+    verificarIndicador('01:04', '#123B6D');
+
+    cambiarAppState('background');
+    ahora = inicio + 5_000;
+    cambiarAppState('active');
+    verificarIndicador('01:00', '#9A4700');
+    ahora = inicio + 34_000;
+    tick();
+    verificarIndicador('00:31', '#9A4700');
+    ahora += 1000;
+    tick();
+    verificarIndicador('00:30', '#942D38');
+
+    ahora = inicio + 65_000;
+    tick();
+    verificarIndicador('00:00', '#942D38');
+    assert.equal(flujo.obtenerEstado().fase, 'vencido');
+    assert.ok(radios(render()).every((opcion) => opcion.props.disabled));
+    assert.equal(boton(render(), 'Ver estado o resultados').props.disabled, false);
+  } finally {
+    limpiar();
+  }
+  assert.equal(intervalos, 1);
+  assert.equal(intervalosCancelados, 1);
+  assert.equal(listenersEliminados, 1);
+});
+
+test('una duración ausente o inválida muestra tiempo no disponible y conserva el respaldo interno', async () => {
+  for (const limite of [undefined, null, 0, '65']) {
+    const { flujo, render } = await preparar({
+      cambiosIntento: ({ data }) => {
+        data.tiempoLimiteSegundos = limite;
+      },
+    });
+    assert.equal(flujo.obtenerEstado().tiempo.origen, 'requisito-300s');
+    assert.equal(flujo.obtenerEstado().segundosRestantes, null);
+    assert.match(textos(render()), /Tiempo restante no disponible/);
+    assert.doesNotMatch(textos(render()), /05:00/);
+  }
 });

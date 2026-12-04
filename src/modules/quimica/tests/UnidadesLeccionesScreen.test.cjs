@@ -97,8 +97,8 @@ async function montarPantalla({ cargarContenido, cargarProgreso = async () => pr
       return { type: sandbox.exports.default, props };
     },
     render,
-    iniciarEfecto: () => {
-      const limpiezas = efectos
+    iniciarEfecto: (seleccionar = (callbacks) => callbacks) => {
+      const limpiezas = seleccionar(efectos)
         .map((callback) => callback())
         .filter((valor) => typeof valor === 'function');
       return () => limpiezas.forEach((limpieza) => limpieza());
@@ -291,4 +291,38 @@ test('un docente no consulta el progreso global del estudiante', async () => {
   assert.equal(llamadas, 0);
   assert.doesNotMatch(textos(pantalla.render(vista)), /Tu progreso global/);
   cancelar();
+});
+
+test('reintenta el progreso global tras un error sin recargar las unidades', async () => {
+  let lecturasContenido = 0;
+  let lecturasProgreso = 0;
+  const pantalla = await montarPantalla({
+    cargarContenido: async () => {
+      lecturasContenido++;
+      return contenido;
+    },
+    cargarProgreso: async () => {
+      if (++lecturasProgreso === 1) throw Object.assign(new Error('red'), { code: 'ERR_NETWORK' });
+      return progresoValido;
+    },
+  });
+  const vista = pantalla.abrir({ rol: 'ESTUDIANTE' });
+  const cancelar = await cargar(pantalla, vista);
+  const conError = pantalla.render(vista);
+  assert.match(textos(conError), /No se pudo conectar con el servidor/);
+  assert.match(textos(conError), /Reintentar progreso/);
+  assert.ok(nodos(conError).some((nodo) => nodo.type === 'FlatList'));
+
+  nodos(conError)
+    .find((nodo) => nodo.props?.accessibilityLabel === 'Reintentar carga del progreso global')
+    .props.onPress();
+  cancelar();
+  assert.doesNotMatch(textos(pantalla.render(vista)), /Reintentar progreso/);
+  const cancelarReintento = pantalla.iniciarEfecto(([, efectoProgreso]) => [efectoProgreso]);
+  await ciclo();
+
+  assert.match(textos(pantalla.render(vista)), /33\.3%/);
+  assert.equal(lecturasProgreso, 2);
+  assert.equal(lecturasContenido, 1);
+  cancelarReintento();
 });
