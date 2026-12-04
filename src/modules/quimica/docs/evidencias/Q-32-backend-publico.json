@@ -1,0 +1,251 @@
+{
+  "fecha": "2026-12-02",
+  "alcance": "Contrato publico y GET anonimos. Sin cuentas ni datos de estudiantes.",
+  "verificaciones": [
+    {
+      "id": "P01",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/docs/swagger-ui-init.js",
+      "http": 200,
+      "openapi": "3.0.3",
+      "version": "1.2.0"
+    },
+    {
+      "id": "P02",
+      "estado": "PASÓ",
+      "metodo": "INSPECCION",
+      "resultado": "Seis contratos presentes; se guarda solo forma/tipos, no valores de ejemplos."
+    },
+    {
+      "id": "P03",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/api/auth/me",
+      "http": 401,
+      "exponeDatos": false
+    },
+    {
+      "id": "P04",
+      "estado": "PASÓ",
+      "metodo": "GET",
+      "ruta": "/api/docente/cursos",
+      "http": 401,
+      "exponeDatos": false
+    }
+  ],
+  "contratos": [
+    {
+      "ruta": "/auth/login",
+      "metodo": "POST",
+      "bearer": false,
+      "parametros": [],
+      "codigos": ["200", "400", "401"],
+      "camposCuerpo": ["username", "password"],
+      "formaEjemplo200": {
+        "status": "string",
+        "message": "string",
+        "data": {
+          "token": "string",
+          "usuario": {
+            "id": "number",
+            "username": "string",
+            "nombreCompleto": "string",
+            "rol": "string",
+            "colegio": {
+              "id": "number",
+              "nombre": "string"
+            },
+            "curso": {
+              "id": "number",
+              "nombre": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "ruta": "/auth/me",
+      "metodo": "GET",
+      "bearer": true,
+      "parametros": [],
+      "codigos": ["200", "401"],
+      "camposCuerpo": [],
+      "formaEjemplo200": {
+        "status": "string",
+        "data": {
+          "id": "number",
+          "username": "string",
+          "nombreCompleto": "string",
+          "rol": "string",
+          "colegio": {
+            "id": "number",
+            "nombre": "string"
+          },
+          "curso": {
+            "id": "number",
+            "nombre": "string"
+          }
+        }
+      }
+    },
+    {
+      "ruta": "/docente/cursos",
+      "metodo": "GET",
+      "bearer": true,
+      "parametros": [],
+      "codigos": ["200", "403"],
+      "camposCuerpo": [],
+      "formaEjemplo200": {
+        "status": "string",
+        "data": [
+          {
+            "id": "number",
+            "nombre": "string",
+            "colegio": {
+              "id": "number",
+              "nombre": "string"
+            },
+            "totalEstudiantes": "number"
+          }
+        ]
+      }
+    },
+    {
+      "ruta": "/docente/cursos/{cursoId}/estudiantes",
+      "metodo": "GET",
+      "bearer": true,
+      "parametros": [
+        {
+          "nombre": "cursoId",
+          "ubicacion": "path",
+          "requerido": true,
+          "tipo": "integer"
+        }
+      ],
+      "codigos": ["200", "403"],
+      "camposCuerpo": [],
+      "formaEjemplo200": {
+        "status": "string",
+        "data": {
+          "curso": {
+            "id": "number",
+            "nombre": "string"
+          },
+          "totalEstudiantes": "number",
+          "estudiantes": [
+            {
+              "estudianteId": "number",
+              "nombreCompleto": "string",
+              "username": "string",
+              "totalUnidades": "number",
+              "unidadesEstudiadas": "number",
+              "porcentajeAvance": "number",
+              "promedioNotas": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "ruta": "/docente/estudiantes/{estudianteId}/lecciones/{leccionId}",
+      "metodo": "GET",
+      "bearer": true,
+      "parametros": [
+        {
+          "nombre": "estudianteId",
+          "ubicacion": "path",
+          "requerido": true,
+          "tipo": "integer"
+        },
+        {
+          "nombre": "leccionId",
+          "ubicacion": "path",
+          "requerido": true,
+          "tipo": "integer"
+        }
+      ],
+      "codigos": ["200"],
+      "camposCuerpo": [],
+      "formaEjemplo200": {
+        "status": "string",
+        "data": {
+          "estudiante": {
+            "id": "number",
+            "nombreCompleto": "string",
+            "username": "string"
+          },
+          "leccion": {
+            "id": "number",
+            "titulo": "string"
+          },
+          "tieneCuestionario": "boolean",
+          "estadoLeccion": "string",
+          "notaVigente": "number",
+          "aprobado": "boolean",
+          "aciertosTotales": "number",
+          "desaciertosTotales": "number",
+          "fechaEjecucion": "string",
+          "detallePreguntas": [
+            {
+              "preguntaId": "number",
+              "orden": "number",
+              "enunciado": "string",
+              "acerto": "boolean",
+              "respuestaDadaTexto": "string",
+              "respuestaCorrectaTexto": "string",
+              "solucionExplicacion": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "ruta": "/contenidos/{slug}",
+      "metodo": "GET",
+      "bearer": true,
+      "parametros": [
+        {
+          "nombre": "slug",
+          "ubicacion": "path",
+          "requerido": true,
+          "tipo": "string"
+        }
+      ],
+      "codigos": ["200", "403", "404"],
+      "camposCuerpo": [],
+      "formaEjemplo200": {
+        "status": "string",
+        "data": {
+          "id": "number",
+          "nombre": "string",
+          "slug": "string",
+          "resumen": "string",
+          "estaHabilitado": "boolean",
+          "unidades": [
+            {
+              "id": "number",
+              "titulo": "string",
+              "descripcion": "null",
+              "orden": "number",
+              "estadoUnidad": "string",
+              "totalLecciones": "number",
+              "lecciones": [
+                {
+                  "id": "number",
+                  "titulo": "string",
+                  "orden": "number",
+                  "tieneCuestionario": "boolean",
+                  "cuestionarioId": "number",
+                  "estado": "string"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ejecutadoEnUtc": "2026-12-03T03:34:33.806Z",
+  "nota": "No se consultaron rutas con IDs inventados; cursos/estudiantes y rendimiento reales quedan BLOQUEADOS sin autorizacion."
+}
