@@ -1,7 +1,7 @@
-import { responder as responderCuestionario } from './cuestionariosService';
-import { crearFlujoCuestionarioSecuencial } from './flujoCuestionarioSecuencial';
-import { crearFlujoResultadosCuestionario } from './flujoResultadosCuestionario';
-import { consultarResultadoHistorico } from './resultadosCuestionarioService';
+import { responder as responderCuestionario } from './cuestionariosService.js';
+import { crearFlujoCuestionarioSecuencial } from './flujoCuestionarioSecuencial.js';
+import { crearFlujoResultadosCuestionario } from './flujoResultadosCuestionario.js';
+import { consultarResultadoHistorico } from './resultadosCuestionarioService.js';
 
 /** Q-16 posee una única instancia de Q-17 durante toda la vida del intento. */
 export function crearCuestionarioConResultados({

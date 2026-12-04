@@ -164,13 +164,21 @@ export default function LeccionDetalleScreen({
     setCuestionario({ fase: 'listo' });
   };
 
-  // Mismo callback de salida de BUG-02; no finaliza ni deduce progreso.
-  const salirDelCuestionario = () => {
+const salirDelCuestionario = () => {
     inicioSolicitado.current = false;
     setCuestionario({ fase: 'listo' });
     recargar();
   };
 
+  if (cuestionario.fase === 'activo') {
+    return (
+      <CuestionarioSecuencialScreen
+        flujo={cuestionario.flujo}
+        onVolver={volverDelCuestionario}
+        onSalir={salirDelCuestionario}
+      />
+    );
+  }
   if (cuestionario.fase === 'activo') {
     return (
       <CuestionarioSecuencialScreen

@@ -5,9 +5,9 @@ import { brandColors, brandRadius } from '../../../config/brandTheme';
 import { spacing, typography } from '../../../config/theme';
 import { EducationCard, EducationScreen } from '../../../shared/components/EducationLayout';
 import RetroalimentacionRespuesta from '../components/RetroalimentacionRespuesta';
-import { obtenerPreguntaActual } from '../services/secuenciaCuestionario';
-import { vigilarTiempoIntento } from '../services/tiempoIntento';
-import ResultadosCuestionarioScreen from './ResultadosCuestionarioScreen';
+import { obtenerPreguntaActual } from '../services/secuenciaCuestionario.js';
+import { vigilarTiempoIntento } from '../services/tiempoIntento.js';
+import ResultadosCuestionarioScreen from './ResultadosCuestionarioScreen.jsx';
 
 const sinIntento = Object.freeze({ fase: 'vacio', intento: null, confirmadas: 0 });
 
@@ -23,6 +23,7 @@ export function VistaCuestionarioSecuencial({
   const seleccionBloqueada = estado.fase !== 'pregunta' || typeof onSeleccionar !== 'function';
   const envioBloqueado =
     estado.fase !== 'pregunta' || estado.seleccionId === null || typeof onEnviar !== 'function';
+  const puedeSalirEnIncierto = estado.fase === 'incierto' && typeof onSalir === 'function';
 
   return (
     <EducationScreen>
@@ -41,9 +42,21 @@ export function VistaCuestionarioSecuencial({
         </View>
       ) : null}
       {estado.fase === 'incierto' ? (
-        <Text style={styles.body}>
-          No se pudo verificar el envío. La pregunta permanece bloqueada; no vuelvas a enviarla.
-        </Text>
+        <View style={styles.recoveryBox}>
+          <Text style={styles.body}>
+            No se pudo verificar el envío. La pregunta permanece bloqueada; no vuelvas a enviarla.
+          </Text>
+          {puedeSalirEnIncierto ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Salir del cuestionario"
+              onPress={onSalir}
+              style={({ pressed }) => [styles.secondaryButton, pressed && styles.secondaryPressed]}
+            >
+              <Text style={styles.secondaryButtonText}>Salir del cuestionario</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
       {estado.fase === 'vencido' ? (
         <EducationCard>
@@ -72,7 +85,7 @@ export function VistaCuestionarioSecuencial({
           </Pressable>
         </EducationCard>
       ) : null}
-      {['vencido', 'incierto'].includes(estado.fase) && typeof onSalir === 'function' ? (
+      {estado.fase === 'vencido' && typeof onSalir === 'function' ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Salir del cuestionario"
@@ -191,7 +204,7 @@ export default function CuestionarioSecuencialScreen({ flujo, onVolver, onSalir 
   return flujo ? (
     <CuestionarioConFlujo flujo={flujo} onVolver={onVolver} onSalir={onSalir} />
   ) : (
-    <VistaCuestionarioSecuencial />
+    <VistaCuestionarioSecuencial onSalir={onSalir} />
   );
 }
 
@@ -201,6 +214,14 @@ const styles = StyleSheet.create({
   body: { color: brandColors.text, fontSize: typography.body, lineHeight: 24 },
   error: { color: brandColors.errorText, fontSize: typography.body, lineHeight: 24 },
   status: { gap: spacing.sm, alignItems: 'center' },
+  recoveryBox: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: brandColors.border,
+    borderRadius: brandRadius.control,
+    backgroundColor: brandColors.surface,
+  },
   option: {
     minHeight: 48,
     padding: spacing.md,
@@ -218,6 +239,18 @@ const styles = StyleSheet.create({
     backgroundColor: brandColors.primary,
     borderRadius: brandRadius.control,
   },
+  secondaryButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: brandColors.primary,
+    borderRadius: brandRadius.control,
+    backgroundColor: brandColors.accentSurface,
+  },
+  secondaryPressed: { opacity: 0.8 },
+  secondaryButtonText: { color: brandColors.primary, fontSize: typography.body, fontWeight: '700' },
   disabled: { backgroundColor: brandColors.disabled },
   buttonText: { color: brandColors.surface, fontSize: typography.body, fontWeight: '700' },
 });

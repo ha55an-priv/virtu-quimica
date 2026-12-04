@@ -2,8 +2,8 @@ import {
   crearEstadoSecuencia,
   obtenerPreguntaActual,
   reducirSecuencia,
-} from './secuenciaCuestionario';
-import { crearReferenciaTiempo } from './tiempoIntento';
+} from './secuenciaCuestionario.js';
+import { crearReferenciaTiempo } from './tiempoIntento.js';
 
 function mensajeErrorEnvio(error) {
   if (error?.code === 'Q16_CONTRATO_INVALIDO') return error.message;

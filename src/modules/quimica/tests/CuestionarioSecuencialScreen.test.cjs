@@ -29,6 +29,9 @@ function cargarPantalla(secuencia, tiempo, efectos = []) {
       View: 'View',
       Pressable: 'Pressable',
       ActivityIndicator: 'ActivityIndicator',
+      AppState: {
+        addEventListener: () => ({ remove: () => {} }),
+      },
       StyleSheet: { create: (styles) => styles },
     },
     '../../../config/theme': { spacing: { sm: 8, md: 16 }, typography: { body: 16, title: 24 } },
@@ -39,7 +42,9 @@ function cargarPantalla(secuencia, tiempo, efectos = []) {
       EducationHero: 'EducationHero',
     },
     '../services/secuenciaCuestionario': secuencia,
+    '../services/secuenciaCuestionario.js': secuencia,
     '../services/tiempoIntento': tiempo,
+    '../services/tiempoIntento.js': tiempo,
   };
   function cargar(filename) {
     if (cache.has(filename)) return cache.get(filename);
@@ -54,10 +59,19 @@ function cargarPantalla(secuencia, tiempo, efectos = []) {
     });
     const sandbox = {
       exports: {},
+      setInterval,
+      clearInterval,
       require: (name) => {
         if (Object.hasOwn(dependencias, name)) return dependencias[name];
-        if (name.startsWith('.'))
-          return cargar(path.resolve(path.dirname(filename), name + '.jsx'));
+        if (name.startsWith('.')) {
+          const base = path.resolve(path.dirname(filename), name);
+          const candidato = fs.existsSync(base)
+            ? base
+            : fs.existsSync(base + '.jsx')
+              ? base + '.jsx'
+              : base + '.js';
+          return cargar(candidato);
+        }
         throw new Error(`Dependencia no simulada: ${name}`);
       },
     };
