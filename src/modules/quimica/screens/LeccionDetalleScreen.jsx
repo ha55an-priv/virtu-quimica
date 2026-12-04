@@ -139,8 +139,13 @@ export default function LeccionDetalleScreen({
     inicioSolicitado.current = true;
     setCuestionario({ fase: 'iniciando' });
     try {
+      const referenciaLocalMs = Date.now();
       const intento = await iniciarIntento(detalle.cuestionarioId, { leccionId: idLeccion });
-      const flujo = crearCuestionarioConResultados({ intento });
+      const flujo = crearCuestionarioConResultados({
+        intento,
+        referenciaLocalMs,
+        cuestionarioId: detalle.cuestionarioId,
+      });
       setCuestionario({ fase: 'activo', flujo });
     } catch (fallo) {
       setCuestionario({
@@ -159,9 +164,20 @@ export default function LeccionDetalleScreen({
     setCuestionario({ fase: 'listo' });
   };
 
+  // Mismo callback de salida de BUG-02; no finaliza ni deduce progreso.
+  const salirDelCuestionario = () => {
+    inicioSolicitado.current = false;
+    setCuestionario({ fase: 'listo' });
+    recargar();
+  };
+
   if (cuestionario.fase === 'activo') {
     return (
-      <CuestionarioSecuencialScreen flujo={cuestionario.flujo} onVolver={volverDelCuestionario} />
+      <CuestionarioSecuencialScreen
+        flujo={cuestionario.flujo}
+        onVolver={volverDelCuestionario}
+        onSalir={salirDelCuestionario}
+      />
     );
   }
 

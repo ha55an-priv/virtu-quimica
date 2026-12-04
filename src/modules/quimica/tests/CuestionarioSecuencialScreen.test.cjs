@@ -13,12 +13,16 @@ const modulos = Promise.all([
   import('../services/flujoCuestionarioSecuencial.js'),
   import('../services/cuestionarioConResultados.js'),
   import('../__tests__/fixtures/cuestionarioSecuencial.mjs'),
+  import('../services/tiempoIntento.js'),
 ]);
 
-function cargarPantalla(secuencia) {
+function cargarPantalla(secuencia, tiempo, efectos = []) {
   const cache = new Map();
   const dependencias = {
-    react: { useSyncExternalStore: (_suscribir, snapshot) => snapshot() },
+    react: {
+      useSyncExternalStore: (_suscribir, snapshot) => snapshot(),
+      useEffect: (efecto) => efectos.push(efecto),
+    },
     'react/jsx-runtime': require('react/jsx-runtime'),
     'react-native': {
       Text: 'Text',
@@ -35,6 +39,7 @@ function cargarPantalla(secuencia) {
       EducationHero: 'EducationHero',
     },
     '../services/secuenciaCuestionario': secuencia,
+    '../services/tiempoIntento': tiempo,
   };
   function cargar(filename) {
     if (cache.has(filename)) return cache.get(filename);
@@ -88,6 +93,7 @@ async function preparar({ respuesta, integrado = false, cambiosIntento, ...servi
     { crearFlujoCuestionarioSecuencial },
     { crearCuestionarioConResultados },
     fixtures,
+    tiempo,
   ] = await modulos;
   const intento = fixtures.crearIntentoMock();
   cambiosIntento?.(intento);
@@ -103,13 +109,13 @@ async function preparar({ respuesta, integrado = false, cambiosIntento, ...servi
     responder,
     ...servicios,
   });
-  const Pantalla = cargarPantalla(secuencia);
+  const Pantalla = cargarPantalla(secuencia, tiempo);
   return { flujo, Pantalla, intento, render: (props = {}) => Pantalla({ flujo, ...props }) };
 }
 
 test('sin intento no muestra preguntas ni habilita envíos ficticios', async () => {
-  const [secuencia] = await modulos;
-  const Pantalla = cargarPantalla(secuencia);
+  const [secuencia, , , , tiempo] = await modulos;
+  const Pantalla = cargarPantalla(secuencia, tiempo);
   const tree = Pantalla({});
   assert.match(textos(tree), /No hay un intento/);
   assert.equal(radios(tree).length, 0);
@@ -280,4 +286,135 @@ test('contrato incompleto presenta error y no fabrica preguntas faltantes', asyn
   assert.match(textos(render()), /no contiene las cinco preguntas/);
   assert.equal(radios(render()).length, 0);
   assert.equal(boton(render(), 'Enviar respuesta'), undefined);
+});
+
+test('BUG-01: vencimiento bloquea alternativas y handlers obsoletos, y permite salir sin red', async () => {
+  let reloj = 0,
+    envios = 0,
+    salidas = 0;
+  const { render, flujo } = await preparar({
+    integrado: true,
+    ahora: () => reloj,
+    respuesta: async () => {
+      envios++;
+    },
+  });
+  const pantallaInicial = render();
+  const seleccionarViejo = radios(pantallaInicial)[0].props.onPress;
+  reloj = 300_000;
+  flujo.verificarTiempo();
+  const tree = render({ onSalir: () => salidas++ });
+  assert.match(textos(tree), /El tiempo del cuestionario ha terminado/);
+  assert.ok(
+    radios(tree).every((radio) => radio.props.disabled && radio.props.accessibilityState.disabled),
+  );
+  assert.equal(boton(tree, 'Enviar respuesta'), undefined);
+  assert.equal(boton(tree, 'Siguiente'), undefined);
+  seleccionarViejo();
+  await flujo.enviar();
+  assert.equal(flujo.obtenerEstado().seleccionId, null);
+  boton(tree, 'Salir del cuestionario').props.onPress();
+  assert.equal(salidas, 1);
+  assert.equal(envios, 0);
+});
+
+test('BUG-01: recuperación visual reutiliza Q-17, consulta historial y no vuelve a finalizar', async () => {
+  let reloj = 0,
+    cierres = 0,
+    consultas = 0;
+  const { render, flujo } = await preparar({
+    integrado: true,
+    ahora: () => reloj,
+    cuestionarioId: 8,
+    finalizar: async () => {
+      cierres++;
+    },
+    consultarHistorial: async () => {
+      consultas++;
+      return { intentoId: 91, totalPreguntas: 5, aciertos: 3, calificacion: 4.6, aprobado: false };
+    },
+  });
+  reloj = 300_000;
+  flujo.verificarTiempo();
+  boton(render(), 'Ver estado o resultados').props.onPress();
+  const tree = render({ onSalir() {} });
+  assert.ok(boton(tree, 'Finalizar cuestionario'));
+  assert.ok(boton(tree, 'Consultar resultado oficial'));
+  assert.ok(boton(tree, 'Salir del cuestionario'));
+  boton(tree, 'Consultar resultado oficial').props.onPress();
+  assert.equal(boton(render(), 'Finalizar cuestionario').props.disabled, true);
+  await flujo.obtenerFlujoResultados().consultarResultadoOficial();
+  assert.match(textos(render()), /3\/5/);
+  assert.equal(boton(render(), 'Finalizar cuestionario'), undefined);
+  assert.equal(cierres, 0);
+  assert.equal(consultas, 1);
+});
+
+test('BUG-01: envío en curso al vencer mantiene salida disponible y bloquea recuperación hasta resolverse', async () => {
+  let reloj = 0,
+    resolver;
+  const pendiente = new Promise((resolve) => {
+    resolver = resolve;
+  });
+  const { render, flujo, intento } = await preparar({
+    integrado: true,
+    ahora: () => reloj,
+    respuesta: () => pendiente,
+  });
+  radios(render())[0].props.onPress();
+  const envio = flujo.enviar();
+  await Promise.resolve();
+  reloj = 300_000;
+  flujo.verificarTiempo();
+  const tree = render({ onSalir() {} });
+  assert.equal(boton(tree, 'Ver estado o resultados').props.disabled, true);
+  assert.ok(boton(tree, 'Salir del cuestionario'));
+  assert.match(textos(tree), /envío pendiente/);
+  const [, , , fixtures] = await modulos;
+  resolver(fixtures.crearConfirmacionMock(intento, 0));
+  await envio;
+  assert.equal(boton(render(), 'Ver estado o resultados').props.disabled, false);
+  assert.equal(flujo.obtenerEstado().fase, 'vencido');
+});
+
+test('BUG-02: salida controlada en estado incierto no reenvía ni finaliza', async () => {
+  let envios = 0,
+    salidas = 0;
+  const { render, flujo } = await preparar({
+    respuesta: async () => {
+      envios++;
+      throw new Error('red');
+    },
+  });
+  radios(render())[0].props.onPress();
+  await flujo.enviar();
+  boton(render({ onSalir: () => salidas++ }), 'Salir del cuestionario').props.onPress();
+  assert.equal(salidas, 1);
+  assert.equal(envios, 1);
+  assert.equal(flujo.obtenerEstado().fase, 'incierto');
+});
+
+test('BUG-01: la pantalla registra y libera el efecto del vigilante con su flujo estable', async () => {
+  const [secuencia, , , , tiempo] = await modulos;
+  let vigilado,
+    limpiezas = 0;
+  const efectos = [];
+  const { flujo } = await preparar();
+  const Pantalla = cargarPantalla(
+    secuencia,
+    {
+      vigilarTiempoIntento: (valor) => {
+        vigilado = valor;
+        return () => limpiezas++;
+      },
+    },
+    efectos,
+  );
+  nodos(Pantalla({ flujo }));
+  assert.equal(efectos.length, 1);
+  const limpiar = efectos[0]();
+  assert.equal(vigilado, flujo);
+  limpiar();
+  assert.equal(limpiezas, 1);
+  assert.equal(typeof tiempo.vigilarTiempoIntento, 'function');
 });

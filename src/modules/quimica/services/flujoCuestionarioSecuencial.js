@@ -3,6 +3,7 @@ import {
   obtenerPreguntaActual,
   reducirSecuencia,
 } from './secuenciaCuestionario';
+import { crearReferenciaTiempo } from './tiempoIntento';
 
 function mensajeErrorEnvio(error) {
   if (error?.code === 'Q16_CONTRATO_INVALIDO') return error.message;
@@ -15,10 +16,17 @@ function mensajeErrorEnvio(error) {
 
 /**
  * Una instancia por intento. Q-15 inyecta responder(intentoId, cuerpo) => cuerpo HTTP de éxito.
- * No crea intentos, clientes HTTP, temporizadores ni confirmaciones locales.
+ * No crea intentos, clientes HTTP ni confirmaciones locales.
  */
-export function crearFlujoCuestionarioSecuencial({ intento, responder }) {
+export function crearFlujoCuestionarioSecuencial({
+  intento,
+  responder,
+  ahora = Date.now,
+  referenciaLocalMs,
+}) {
   let estado = crearEstadoSecuencia(intento);
+  const tiempo = crearReferenciaTiempo(intento?.data, referenciaLocalMs, ahora);
+  estado = Object.freeze({ ...estado, tiempo });
   if (estado.intento && typeof responder !== 'function') {
     estado = Object.freeze({
       ...estado,
@@ -28,6 +36,7 @@ export function crearFlujoCuestionarioSecuencial({ intento, responder }) {
   }
   const oyentes = new Set();
   const solicitudes = new Map();
+  const envioOmitido = Symbol('envio-omitido-localmente');
 
   function actualizar(accion) {
     const siguiente = reducirSecuencia(estado, accion);
@@ -38,15 +47,34 @@ export function crearFlujoCuestionarioSecuencial({ intento, responder }) {
     return estado;
   }
 
+  function verificarTiempo() {
+    if (ahora() >= tiempo.vencimientoLocalMs) actualizar({ tipo: 'vencer' });
+    return estado;
+  }
+
+  verificarTiempo();
+
   return {
     obtenerEstado: () => estado,
+    verificarTiempo,
+    abrirRecuperacion() {
+      verificarTiempo();
+      return actualizar({ tipo: 'abrir-recuperacion' });
+    },
     suscribir(notificar) {
       oyentes.add(notificar);
       return () => oyentes.delete(notificar);
     },
-    seleccionar: (id) => actualizar({ tipo: 'seleccionar', id }),
-    siguiente: () => actualizar({ tipo: 'siguiente' }),
+    seleccionar(id) {
+      verificarTiempo();
+      return actualizar({ tipo: 'seleccionar', id });
+    },
+    siguiente() {
+      verificarTiempo();
+      return actualizar({ tipo: 'siguiente' });
+    },
     enviar() {
+      verificarTiempo();
       const pregunta = obtenerPreguntaActual(estado);
       if (solicitudes.has(pregunta?.id)) return solicitudes.get(pregunta.id);
       if (estado.fase !== 'pregunta' || estado.seleccionId === null) return Promise.resolve(estado);
@@ -58,9 +86,24 @@ export function crearFlujoCuestionarioSecuencial({ intento, responder }) {
       });
       // Registrar antes de notificar: doble pulsación y callbacks sincrónicos comparten solicitud.
       const solicitud = Promise.resolve()
-        .then(() => responder(intentoId, cuerpo))
-        .then((payload) => actualizar({ tipo: 'confirmar', payload }))
-        .catch((error) => actualizar({ tipo: 'fallo', mensaje: mensajeErrorEnvio(error) }));
+        .then(() => {
+          verificarTiempo();
+          // La microtarea puede ejecutarse después del vencimiento, antes del POST.
+          if (estado.fase === 'vencido') return envioOmitido;
+          return responder(intentoId, cuerpo);
+        })
+        .then((payload) => {
+          verificarTiempo();
+          return actualizar(
+            payload === envioOmitido
+              ? { tipo: 'cancelar-envio-local' }
+              : { tipo: 'confirmar', payload },
+          );
+        })
+        .catch((error) => {
+          verificarTiempo();
+          return actualizar({ tipo: 'fallo', mensaje: mensajeErrorEnvio(error) });
+        });
       solicitudes.set(pregunta.id, solicitud);
       actualizar({ tipo: 'enviar' });
       return solicitud;

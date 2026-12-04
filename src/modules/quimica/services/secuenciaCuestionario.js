@@ -66,12 +66,20 @@ export function validarIntentoSecuencial(payload) {
     intentoId: datos.intentoId,
     leccionId: datos.leccion.id,
     totalPreguntas: datos.totalPreguntas,
+    tiempoLimiteSegundos: datos.tiempoLimiteSegundos,
     preguntas: Object.freeze(preguntas),
   });
 }
 
 export function crearEstadoSecuencia(payload) {
-  const inicial = { indice: 0, seleccionId: null, confirmadas: 0, confirmacion: null, error: null };
+  const inicial = {
+    indice: 0,
+    seleccionId: null,
+    confirmadas: 0,
+    confirmacion: null,
+    error: null,
+    envioPendiente: false,
+  };
   try {
     return Object.freeze({
       ...inicial,
@@ -125,6 +133,14 @@ export function reducirSecuencia(estado, accion) {
   const pregunta = obtenerPreguntaActual(estado);
   const cambiar = (datos) => Object.freeze({ ...estado, ...datos });
   switch (accion.tipo) {
+    case 'abrir-recuperacion':
+      return estado.fase === 'vencido' && !estado.envioPendiente
+        ? cambiar({ fase: 'recuperacion' })
+        : estado;
+    case 'vencer':
+      return ['pregunta', 'enviando', 'confirmada', 'incierto'].includes(estado.fase)
+        ? cambiar({ fase: 'vencido' })
+        : estado;
     case 'seleccionar':
       return estado.fase === 'pregunta' &&
         pregunta.opciones.some((opcion) => opcion.id === accion.id)
@@ -132,20 +148,29 @@ export function reducirSecuencia(estado, accion) {
         : estado;
     case 'enviar':
       return estado.fase === 'pregunta' && estado.seleccionId !== null
-        ? cambiar({ fase: 'enviando', error: null })
+        ? cambiar({ fase: 'enviando', error: null, envioPendiente: true })
         : estado;
     case 'confirmar': {
-      if (estado.fase !== 'enviando') return estado;
+      if (estado.fase !== 'enviando' && !(estado.fase === 'vencido' && estado.envioPendiente))
+        return estado;
       const confirmacion = validarConfirmacionSecuencial(accion.payload, estado);
       return cambiar({
-        fase: 'confirmada',
+        fase: estado.fase === 'vencido' ? 'vencido' : 'confirmada',
+        envioPendiente: false,
         confirmadas: confirmacion.respuestasConfirmadas,
         confirmacion,
       });
     }
     case 'fallo':
+      if (estado.fase === 'vencido' && estado.envioPendiente) {
+        return cambiar({ envioPendiente: false, error: accion.mensaje });
+      }
       return estado.fase === 'enviando'
-        ? cambiar({ fase: 'incierto', error: accion.mensaje })
+        ? cambiar({ fase: 'incierto', error: accion.mensaje, envioPendiente: false })
+        : estado;
+    case 'cancelar-envio-local':
+      return estado.fase === 'vencido' && estado.envioPendiente
+        ? cambiar({ envioPendiente: false })
         : estado;
     case 'siguiente':
       if (estado.fase !== 'confirmada') return estado;

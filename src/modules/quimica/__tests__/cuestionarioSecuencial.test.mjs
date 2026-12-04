@@ -10,7 +10,7 @@ import {
 } from '../services/secuenciaCuestionario.js';
 import { crearConfirmacionMock, crearIntentoMock } from './fixtures/cuestionarioSecuencial.mjs';
 
-test('caracterización del defecto: tras 300 segundos el flujo sigue en la pregunta y no permite finalizar', (t) => {
+test('BUG-01: a los 300 segundos bloquea el intento y permite recuperación explícita con Q-17', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
   const intento = crearIntentoMock();
   intento.data.tiempoLimiteSegundos = 300;
@@ -18,10 +18,13 @@ test('caracterización del defecto: tras 300 segundos el flujo sigue en la pregu
   const finalizar = mock.fn();
   const flujo = crearCuestionarioConResultados({ intento, responder, finalizar });
 
-  t.mock.timers.tick(301_000);
+  t.mock.timers.tick(300_000);
+  flujo.verificarTiempo();
 
-  assert.equal(flujo.obtenerEstado().fase, 'pregunta');
+  assert.equal(flujo.obtenerEstado().fase, 'vencido');
   assert.equal(flujo.obtenerFlujoResultados(), null);
+  flujo.abrirRecuperacion();
+  assert.ok(flujo.obtenerFlujoResultados());
   assert.equal(responder.mock.callCount(), 0);
   assert.equal(finalizar.mock.callCount(), 0);
 });
