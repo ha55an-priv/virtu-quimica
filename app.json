@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Virtu Química",
+    "name": "VIRTU Química",
     "slug": "quimica",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,11 +15,24 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "package": "com.virtu.quimica",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-secure-store"]
+    "plugins": ["expo-secure-store"],
+    "extra": {
+      "eas": {
+        "projectId": "b445fc65-b463-43e5-90eb-684890a51cff"
+      }
+    },
+    "owner": "ha55an-lopez"
   }
 }
