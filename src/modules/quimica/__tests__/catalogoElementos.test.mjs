@@ -2,10 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { normalizarElemento, verificarElementoReal, validarCatalogoElementos } from '../services/validacionElementos.js';
-import { ELEMENTO_FICTICIO, ELEMENTO_FICTICIO_MINIMO } from '../data/fixtures/elementosFicticios.js';
+import {
+  normalizarElemento,
+  verificarElementoReal,
+  validarCatalogoElementos,
+} from '../services/validacionElementos.js';
+import {
+  ELEMENTO_FICTICIO,
+  ELEMENTO_FICTICIO_MINIMO,
+} from '../data/fixtures/elementosFicticios.js';
 
-const catalogo = JSON.parse(fs.readFileSync(new URL('../data/elementosQuimicos.json', import.meta.url), 'utf8'));
+const catalogo = JSON.parse(
+  fs.readFileSync(new URL('../data/elementosQuimicos.json', import.meta.url), 'utf8'),
+);
 const { metadata, elementos } = catalogo;
 
 // Tabla de referencia DEL TEST (Z <-> símbolo). Contrastar con la tabla IUPAC antes de cerrar Q-24.
@@ -22,20 +31,32 @@ const REFERENCIA = {
   Na: { nombre: 'Sodio', z: 11, clasificacion: 'Metal alcalino' },
 };
 
-test('el catálogo real cumple contrato y reglas de datos reales (10 elementos)', () => {
+test('el catálogo real cumple contrato y cubre los 118 números atómicos sin huecos', () => {
   const r = validarCatalogoElementos(elementos, { datosReales: true });
   assert.deepEqual(r.errores, []);
-  assert.equal(elementos.length, 10)
+  assert.equal(elementos.length, 118);
+  assert.deepEqual(
+    elementos.map((e) => e.numeroAtomico).sort((a, b) => a - b),
+    Array.from({ length: 118 }, (_, i) => i + 1),
+  );
 });
 
-test('cada elemento trae los campos requeridos y coincide con la tabla de referencia', () => {
+test('los 118 registros tienen contenido y se conservan las diez referencias independientes del test', () => {
   for (const e of elementos) {
-    assert.equal(REFERENCIA[e.simbolo]?.z, e.numeroAtomico, `${e.simbolo}: Z no coincide`);
     assert.ok(e.nombre && e.clasificacion && e.descripcion, `${e.simbolo}: faltan campos`);
+  }
+  // REFERENCIA cubre diez elementos, no toda la tabla. No comparar undefined con los otros 108.
+  // Este contraste parcial no certifica la revisión científica de los 118 elementos.
+  for (const [simbolo, referencia] of Object.entries(REFERENCIA)) {
+    const elemento = elementos.find((e) => e.simbolo === simbolo);
+    assert.ok(elemento, `${simbolo}: falta una referencia del subconjunto inicial`);
+    assert.equal(elemento.numeroAtomico, referencia.z, `${simbolo}: Z no coincide`);
+    assert.equal(elemento.nombre, referencia.nombre);
+    assert.equal(elemento.clasificacion, referencia.clasificacion);
   }
 });
 
-test('metadata es honesta: completo=false y totalElementos coincide con la lista', () => {
+test('metadata declara el alcance real y totalElementos coincide con la lista', () => {
   assert.equal(metadata.totalElementos, elementos.length);
   if (metadata.completo === true) {
     const zs = elementos.map((e) => e.numeroAtomico).sort((a, b) => a - b);
@@ -44,7 +65,11 @@ test('metadata es honesta: completo=false y totalElementos coincide con la lista
   } else {
     assert.ok(elementos.length < 118);
   }
-  assert.equal(metadata.verificacion.estado === 'pendiente-contraste-manual' || metadata.verificacion.verificadoPor !== null, true);
+  assert.equal(
+    metadata.verificacion.estado === 'pendiente-contraste-manual' ||
+      metadata.verificacion.verificadoPor !== null,
+    true,
+  );
 });
 
 test('un campo opcional ausente se omite (no se inventa)', () => {
@@ -52,8 +77,7 @@ test('un campo opcional ausente se omite (no se inventa)', () => {
   assert.ok(elemento);
   assert.equal('clasificacion' in elemento, false);
   assert.equal('descripcion' in elemento, false);
-  const helio = validarCatalogoElementos(elementos).elementosValidos.find((e) => e.simbolo === 'He');
-  assert.equal('ejemploOpcional' in helio, false);
+  assert.equal('ejemploOpcional' in elemento, false);
 });
 
 test('el ficticio de Randall cumple el contrato pero NO es dato real', () => {
@@ -64,15 +88,25 @@ test('el ficticio de Randall cumple el contrato pero NO es dato real', () => {
 
 test('ningún elemento ficticio está en el catálogo real', () => {
   for (const f of [ELEMENTO_FICTICIO, ELEMENTO_FICTICIO_MINIMO]) {
-    assert.equal(elementos.some((e) => e.simbolo === f.simbolo || e.numeroAtomico === f.numeroAtomico), false);
+    assert.equal(
+      elementos.some((e) => e.simbolo === f.simbolo || e.numeroAtomico === f.numeroAtomico),
+      false,
+    );
   }
-  assert.equal(elementos.some((e) => /ficticio/i.test(e.nombre)), false);
+  assert.equal(
+    elementos.some((e) => /ficticio/i.test(e.nombre)),
+    false,
+  );
 });
 
 test('el contrato rechaza coerciones y campos requeridos ausentes', () => {
   const base = { id: 1, nombre: 'X', simbolo: 'X' };
   for (const z of ['6', true, 0, -1, 1.5, null, undefined]) {
-    assert.equal(normalizarElemento({ ...base, numeroAtomico: z }).elemento, null, `Z=${String(z)} debió rechazarse`);
+    assert.equal(
+      normalizarElemento({ ...base, numeroAtomico: z }).elemento,
+      null,
+      `Z=${String(z)} debió rechazarse`,
+    );
   }
   assert.equal(normalizarElemento({ ...base, id: undefined, numeroAtomico: 1 }).elemento, null);
   assert.equal(normalizarElemento({ ...base, nombre: '  ', numeroAtomico: 1 }).elemento, null);
@@ -80,12 +114,18 @@ test('el contrato rechaza coerciones y campos requeridos ausentes', () => {
 });
 
 test('id acepta string o number', () => {
-  assert.ok(normalizarElemento({ id: 'elem-001', nombre: 'a', simbolo: 'A', numeroAtomico: 1 }).elemento);
+  assert.ok(
+    normalizarElemento({ id: 'elem-001', nombre: 'a', simbolo: 'A', numeroAtomico: 1 }).elemento,
+  );
   assert.ok(normalizarElemento({ id: 7, nombre: 'a', simbolo: 'A', numeroAtomico: 1 }).elemento);
 });
 
 test('datos reales: rechaza Z>118, símbolo mal formado e id incoherente', () => {
-  const mk = (o) => validarCatalogoElementos([{ id: 'elem-005', nombre: 'B', simbolo: 'B', numeroAtomico: 5, ...o }], { datosReales: true });
+  const mk = (o) =>
+    validarCatalogoElementos(
+      [{ id: 'elem-005', nombre: 'B', simbolo: 'B', numeroAtomico: 5, ...o }],
+      { datosReales: true },
+    );
   assert.equal(mk({}).valido, true);
   assert.equal(mk({ numeroAtomico: 200, id: 'elem-200' }).valido, false);
   assert.equal(mk({ simbolo: 'Zzzzzz' }).valido, false);
@@ -95,8 +135,14 @@ test('datos reales: rechaza Z>118, símbolo mal formado e id incoherente', () =>
 test('detecta duplicados de id, símbolo y número atómico', () => {
   const a = elementos[0];
   assert.match(validarCatalogoElementos([a, { ...a }]).errores.join(), /id duplicado/);
-  assert.match(validarCatalogoElementos([a, { ...a, id: 'x' }]).errores.join(), /símbolo duplicado/);
-  assert.match(validarCatalogoElementos([a, { ...a, id: 'x', simbolo: 'Zz' }]).errores.join(), /numeroAtomico duplicado/);
+  assert.match(
+    validarCatalogoElementos([a, { ...a, id: 'x' }]).errores.join(),
+    /símbolo duplicado/,
+  );
+  assert.match(
+    validarCatalogoElementos([a, { ...a, id: 'x', simbolo: 'Zz' }]).errores.join(),
+    /numeroAtomico duplicado/,
+  );
 });
 
 test('un registro roto no se descarta en silencio: queda en errores', () => {

@@ -1,0 +1,51 @@
+{
+  "fecha": "2026-12-01",
+  "base": "dc9a2b28b9a765906731564fc042340f98ab814d",
+  "entorno": {
+    "os": "win32",
+    "node": "v24.20.0",
+    "npm": "11.19.0",
+    "expo": "58.0.23",
+    "reactNative": "0.88.1",
+    "adbEnPath": false,
+    "sdkAndroidConfigurado": false,
+    "cuentasAutorizadas": false,
+    "dispositivoAutorizado": false
+  },
+  "prIntegrados": [17, 18],
+  "pruebas": {
+    "total": 152,
+    "aprobadas": 147,
+    "fallidas": 5,
+    "omitidas": 0,
+    "fallos": [
+      "el catálogo real cumple contrato y reglas de datos reales (10 elementos)\r",
+      "cada elemento trae los campos requeridos y coincide con la tabla de referencia\r",
+      "la fuente declara su alcance sin afirmar los 118 elementos\r",
+      "opcionales reales: He, Be y F no traen ejemploOpcional; todos traen clasificación y descripción\r",
+      "alcance honesto: completo=false, total coincide, sin ficticios y verificación coherente\r"
+    ],
+    "archivos": [
+      "__tests__/catalogoElementos.test.mjs",
+      "__tests__/integracionCatalogo.test.mjs",
+      "__tests__/verificacionRfQ09.test.mjs"
+    ]
+  },
+  "lint": {
+    "errores": 7581,
+    "advertencias": 0,
+    "reglas": {
+      "prettier/prettier": 7531,
+      "import/no-unresolved": 49,
+      "react-hooks/set-state-in-effect": 1
+    }
+  },
+  "expoConfig": {
+    "ejecutado": true,
+    "correcto": true,
+    "slug": "quimica",
+    "sdkVersion": "58.0.0",
+    "plugins": ["expo-secure-store"]
+  },
+  "nota": "Ejecución local real. Los tests de interfaz/transporte emplean mocks; no se ejecutó Android ni backend autenticado. No contiene logs crudos, cuentas o tokens."
+}
