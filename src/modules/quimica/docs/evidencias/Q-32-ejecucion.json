@@ -1,0 +1,320 @@
+{
+  "fecha": "2026-12-02",
+  "base": "b689299775a2abbe7c2b22311f2ff13e312ca50c",
+  "commitCodigoProbado": "710338064ca85e026955094e3bfbd51e64334d38",
+  "automatizadas": {
+    "base": {
+      "total": 182,
+      "aprobadas": 177,
+      "fallidas": 5,
+      "omitidas": 0
+    },
+    "q32": {
+      "total": 25,
+      "aprobadas": 25,
+      "fallidas": 0,
+      "omitidas": 0
+    },
+    "regresion": {
+      "total": 207,
+      "aprobadas": 202,
+      "fallidas": 5,
+      "omitidas": 0,
+      "codigoSalida": 1
+    },
+    "fallosNuevos": 0,
+    "mismosNombresDeFallos": true,
+    "fallosPreexistentes": [
+      "alcance honesto: completo=false, total coincide, sin ficticios y verificación coherente",
+      "cada elemento trae los campos requeridos y coincide con la tabla de referencia",
+      "el catálogo real cumple contrato y reglas de datos reales (10 elementos)",
+      "la fuente declara su alcance sin afirmar los 118 elementos",
+      "opcionales reales: He, Be y F no traen ejemploOpcional; todos traen clasificación y descripción"
+    ]
+  },
+  "httpPublico": {
+    "verificaciones": 4,
+    "aprobadas": 4,
+    "fallidas": 0,
+    "solicitudesGet": 3,
+    "inspecciones": 1,
+    "solicitudesPost": 0,
+    "autenticadas": 0,
+    "evidencia": "Q-32-backend-publico.json"
+  },
+  "checks": {
+    "eslintAfectados": true,
+    "prettierAfectados": true,
+    "diffCheck": true,
+    "secretosRealesDetectados": 0,
+    "codigoProduccionModificado": false
+  },
+  "matriz": {
+    "total": 32,
+    "estados": {
+      "PASÓ": 16,
+      "FALLÓ": 0,
+      "BLOQUEADO": 16,
+      "NO EJECUTADO": 0
+    },
+    "casos": [
+      {
+        "id": "A01",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Login DOCENTE sintético aceptado; rol y almacenamiento conservados",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A02",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Vacío y 401 muestran mensajes; sin sesión persistida",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A03",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Registro real solo DOCENTE y rol/contexto transmitidos",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A04",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Roles/contextos inválidos rechazados sin GET",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A05",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Campos y fecha coinciden con fixture; aprobación recibida sin recálculo",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A06",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "204, null y objeto vacío simulados presentan ausencia sin nota inventada",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A07",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "401/403/404/500, red y timeout diferenciados; reintentos recuperan datos",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A08",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Carga visible mientras el reporte está pendiente",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A09",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Solo GET académicos y sin campos de edición",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A10",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "IDs exactos; respuestas ajenas rechazadas; curso solo contexto",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A11",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Regreso al selector/desmontaje cancelan y no filtran respuesta tardía",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "A12",
+        "estado": "PASÓ",
+        "tipo": "Local con mocks",
+        "resultado": "Selector real distingue carga, vacío, error y recuperación",
+        "evidencia": "Q32PanelDocente.test.cjs"
+      },
+      {
+        "id": "P01",
+        "estado": "PASÓ",
+        "metodo": "GET",
+        "ruta": "/docs/swagger-ui-init.js",
+        "http": 200,
+        "openapi": "3.0.3",
+        "version": "1.2.0",
+        "tipo": "HTTP anonimo real",
+        "evidencia": "Q-32-backend-publico.json"
+      },
+      {
+        "id": "P02",
+        "estado": "PASÓ",
+        "metodo": "INSPECCION",
+        "resultado": "Seis contratos presentes; se guarda solo forma/tipos, no valores de ejemplos.",
+        "tipo": "Contrato publico real",
+        "evidencia": "Q-32-backend-publico.json"
+      },
+      {
+        "id": "P03",
+        "estado": "PASÓ",
+        "metodo": "GET",
+        "ruta": "/api/auth/me",
+        "http": 401,
+        "exponeDatos": false,
+        "tipo": "HTTP anonimo real",
+        "evidencia": "Q-32-backend-publico.json"
+      },
+      {
+        "id": "P04",
+        "estado": "PASÓ",
+        "metodo": "GET",
+        "ruta": "/api/docente/cursos",
+        "http": 401,
+        "exponeDatos": false,
+        "tipo": "HTTP anonimo real",
+        "evidencia": "Q-32-backend-publico.json"
+      },
+      {
+        "id": "M01",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M02",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M03",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M04",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M05",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M06",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M07",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M08",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M09",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M10",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M11",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M12",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M13",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M14",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M15",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      },
+      {
+        "id": "M16",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android/backend autenticado",
+        "resultado": "No ejecutado: sin recursos autorizados y/o integracion disponible. Ver precondiciones del plan.",
+        "evidencia": "Q-32-plan-pruebas.md"
+      }
+    ]
+  },
+  "bugs": [
+    {
+      "id": "BUG-01",
+      "estado": "Preexistente; no corregido en Q-32",
+      "severidad": "Media",
+      "tarjetaTrelloCreada": false,
+      "correccionPropuesta": "Q-27 / PR #19 abierto"
+    }
+  ],
+  "android": {
+    "ejecutado": false,
+    "autorizadoConfirmado": false
+  },
+  "cuentasAutorizadas": false,
+  "aprobacionEquipo": "PENDIENTE",
+  "hashesLogsLocales": {
+    "algoritmo": "SHA-256",
+    "base": "bffaf807b71063987acd690dcf87daa1479cef395e8bdb43285f5ea574381171",
+    "final": "e494c4f91a3461a29face57f036d30e4154837a6ddf8d3c751dfe82a22ad1658",
+    "nota": "Hash del texto UTF-8 local; logs no versionados, no sustituye una nueva ejecucion."
+  },
+  "nota": "Evidencia parcial. Mocks no certifican datos/roles reales ni Android. No hay capturas manuales o aprobacion del equipo."
+}

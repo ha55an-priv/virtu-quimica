@@ -1,6 +1,6 @@
 import { create } from 'axios';
 
-import { API_BASE_URL } from '../../config/apiConfig';
+import { API_BASE_URL } from '../../config/apiConfig.js';
 
 export const httpClient = create({
   baseURL: API_BASE_URL,

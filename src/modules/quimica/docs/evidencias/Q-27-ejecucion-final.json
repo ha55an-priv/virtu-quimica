@@ -1,0 +1,410 @@
+{
+  "fecha": "2026-12-01",
+  "base": "dc9a2b28b9a765906731564fc042340f98ab814d",
+  "commitCodigoProbado": "258e6778e0ad3b8fdb5a8f65e0519252919d5aca",
+  "tests": {
+    "total": 180,
+    "aprobadas": 180,
+    "fallidas": 0,
+    "omitidas": 0,
+    "canceladas": 0,
+    "nuevasQ27": 28,
+    "integracionAppConMocks": 19,
+    "verificadorConMocks": 9,
+    "retestCatalogo": {
+      "total": 25,
+      "aprobadas": 25,
+      "fallidas": 0
+    }
+  },
+  "httpPublico": {
+    "verificaciones": 8,
+    "aprobadas": 8,
+    "solicitudesGet": 7,
+    "solicitudesPost": 0,
+    "autenticadas": 0
+  },
+  "lint": {
+    "erroresBase": 7581,
+    "erroresActuales": 7293,
+    "advertencias": 0,
+    "diagnosticosIntroducidos": 0,
+    "reglas": {
+      "prettier/prettier": 7243,
+      "import/no-unresolved": 49,
+      "react-hooks/set-state-in-effect": 1
+    }
+  },
+  "android": {
+    "configLeida": true,
+    "bundleExportado": true,
+    "comando": "expo export --platform android --no-minify --no-bytecode --max-workers 2",
+    "entry": "index.js",
+    "modulos": 896,
+    "assets": 17,
+    "bundle": "_expo/static/js/android/index-04a46c078b9bdd7c6b50b9fdcb1cd493.js",
+    "bytes": 3360376,
+    "sha256": "7d13b66cd26cc67a44afd600b3d13350bff365178a8ee196beac5b10c5072ea2",
+    "directorioTemporal": "virtu-quimica-q27-android-export",
+    "ejecutadoEnDispositivo": false,
+    "dispositivoAutorizado": false
+  },
+  "matriz": {
+    "total": 43,
+    "estados": {
+      "PASÓ": 23,
+      "FALLÓ": 0,
+      "BLOQUEADO": 20,
+      "NO EJECUTADO": 0
+    },
+    "casos": [
+      {
+        "id": "A00",
+        "resultado": "180 aprobadas, 0 fallidas, 0 omitidas",
+        "estado": "PASÓ",
+        "tipo": "Node Test Runner",
+        "evidencia": "Q-27-ejecucion-final.json",
+        "defecto": "D27-01 corregido"
+      },
+      {
+        "id": "A01",
+        "resultado": "Ambos roles persisten el perfil recibido con HTTP/almacenamiento simulados",
+        "estado": "PASÓ",
+        "tipo": "Unitaria con mocks",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin backend autenticado"
+      },
+      {
+        "id": "A02",
+        "resultado": "Rechazo, contrato invalido, vacio y doble envio controlados",
+        "estado": "PASÓ",
+        "tipo": "Unitaria/JSX con mocks",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin credenciales reales"
+      },
+      {
+        "id": "A03",
+        "resultado": "Restauracion con/sin token y cierre verificados con almacenamiento simulado",
+        "estado": "PASÓ",
+        "tipo": "Unitaria con mocks",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "SecureStore nativo pendiente"
+      },
+      {
+        "id": "A04",
+        "resultado": "Axios real inyecta autorizacion y notifica rechazo; observador cancelable",
+        "estado": "PASÓ",
+        "tipo": "Adapter simulado",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin HTTP autenticado real"
+      },
+      {
+        "id": "A05",
+        "resultado": "Login o inicio por rol y rutas reales registrados",
+        "estado": "PASÓ",
+        "tipo": "JSX aislado con mocks",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin Android"
+      },
+      {
+        "id": "A06",
+        "resultado": "Callbacks reales de ambos inicios navegan a Lecciones y Catalogo",
+        "estado": "PASÓ",
+        "tipo": "JSX aislado con mocks",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin Android"
+      },
+      {
+        "id": "A07",
+        "resultado": "118 registros; hid/na/CAR y Limpiar conectan campo-filtro-listado",
+        "estado": "PASÓ",
+        "tipo": "JSON local real y JSX aislado",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin Android"
+      },
+      {
+        "id": "A08",
+        "resultado": "Sin coincidencias, sin registros, carga y error se distinguen",
+        "estado": "PASÓ",
+        "tipo": "JSX aislado con mocks",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin Android"
+      },
+      {
+        "id": "A09",
+        "resultado": "Seleccion de Carbono abre su ficha real por id; regreso y no encontrado verificados",
+        "estado": "PASÓ",
+        "tipo": "JSON local real y JSX aislado",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin Android"
+      },
+      {
+        "id": "A10",
+        "resultado": "Rutas, mapeos, carga y seleccion de detalle; errores HTTP/red simulados",
+        "estado": "PASÓ",
+        "tipo": "Servicios/JSX reales con mocks",
+        "evidencia": "Q27IntegracionApp.test.cjs",
+        "defecto": "Sin consultas autenticadas"
+      },
+      {
+        "id": "A11",
+        "resultado": "40 pruebas Q-16 y 45 Q-17 incluidas en la bateria, todas aprobadas",
+        "estado": "PASÓ",
+        "tipo": "Integracion con mocks",
+        "evidencia": "Q-27-ejecucion-final.json",
+        "defecto": "B27-Q15"
+      },
+      {
+        "id": "A12",
+        "resultado": "25 pruebas de los tres archivos corregidos pasan; sin alterar datos",
+        "estado": "PASÓ",
+        "tipo": "Contrato local real",
+        "evidencia": "Q-27-ejecucion-final.json",
+        "defecto": "D27-01 corregido; contraste IUPAC pendiente"
+      },
+      {
+        "id": "A13",
+        "resultado": "Configuracion real de Virtu Quimica y SDK 58 reconocida",
+        "estado": "PASÓ",
+        "tipo": "Expo CLI real",
+        "evidencia": "Q-27-linea-base.json",
+        "defecto": "No es ejecucion nativa"
+      },
+      {
+        "id": "A14",
+        "resultado": "Metro exporta Android: 896 modulos, 17 assets y bundle JS",
+        "estado": "PASÓ",
+        "tipo": "Empaquetado real, no dispositivo",
+        "evidencia": "Q-27-ejecucion-final.json",
+        "defecto": "M20 sigue BLOQUEADO"
+      },
+      {
+        "id": "P01",
+        "resultado": "HTTP 200; /docs/swagger-ui-init.js",
+        "estado": "PASÓ",
+        "tipo": "HTTP real sin token",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "P02",
+        "resultado": "Contratos publicos inspeccionados, sin ejecutar POST",
+        "estado": "PASÓ",
+        "tipo": "Inspeccion de Swagger real",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "P03",
+        "resultado": "HTTP 401; /auth/me",
+        "estado": "PASÓ",
+        "tipo": "HTTP real sin token",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "P04",
+        "resultado": "HTTP 401; /contenidos/quimica",
+        "estado": "PASÓ",
+        "tipo": "HTTP real sin token",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "P05",
+        "resultado": "HTTP 401; /estudiantes/progreso",
+        "estado": "PASÓ",
+        "tipo": "HTTP real sin token",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "P06",
+        "resultado": "HTTP 401; /glosarios/quimica",
+        "estado": "PASÓ",
+        "tipo": "HTTP real sin token",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "P07",
+        "resultado": "HTTP 401; /docente/cursos",
+        "estado": "PASÓ",
+        "tipo": "HTTP real sin token",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "P08",
+        "resultado": "HTTP 401; /contenidos",
+        "estado": "PASÓ",
+        "tipo": "HTTP real sin token",
+        "evidencia": "Q-27-backend-publico.json",
+        "defecto": "Positivos autenticados pendientes"
+      },
+      {
+        "id": "M01",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M02",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M03",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M04",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M05",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M06",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M07",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M08",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-PROGRESO"
+      },
+      {
+        "id": "M09",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-Q15"
+      },
+      {
+        "id": "M10",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-Q15"
+      },
+      {
+        "id": "M11",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-Q15"
+      },
+      {
+        "id": "M12",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-Q15"
+      },
+      {
+        "id": "M13",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-PROGRESO / B27-Q15"
+      },
+      {
+        "id": "M14",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-GLOSARIO"
+      },
+      {
+        "id": "M15",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M16",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M17",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M18",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID / B27-PANEL"
+      },
+      {
+        "id": "M19",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      },
+      {
+        "id": "M20",
+        "resultado": "No ejecutado: faltan precondiciones autorizadas; no se sustituye por mocks",
+        "estado": "BLOQUEADO",
+        "tipo": "Manual Android / backend autenticado",
+        "evidencia": "Confirmacion del usuario y auditoria de codigo",
+        "defecto": "B27-CUENTAS / B27-ANDROID"
+      }
+    ]
+  },
+  "criticosConfirmadosEnAlcanceEjecutado": 0,
+  "aprobacionEquipo": "PENDIENTE",
+  "nota": "Mocks no validan backend positivo ni Android. No se certifica ausencia de defectos en flujos bloqueados."
+}

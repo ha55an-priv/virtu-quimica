@@ -4,9 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { brandColors, brandRadius, brandShadow } from '../../config/brandTheme';
 import { spacing, typography } from '../../config/theme';
 
-export function EducationScreen({ children }) {
+export function EducationScreen({ children, fixedHeader }) {
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
+      {fixedHeader ? <View style={styles.fixedHeader}>{fixedHeader}</View> : null}
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.content}>{children}</View>
       </ScrollView>
@@ -66,6 +67,7 @@ export function EducationMessage({ title, description, icon }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: brandColors.background },
+  fixedHeader: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   scroll: { paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.md },
   hero: {

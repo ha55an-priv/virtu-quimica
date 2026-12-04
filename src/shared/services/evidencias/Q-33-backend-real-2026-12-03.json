@@ -1,0 +1,80 @@
+{
+  "historia": "Q-33",
+  "fecha": "2026-12-03",
+  "entorno": "https://backend-virtu.onrender.com/api",
+  "tipo": "evidencia saneada de verificación autenticada",
+  "datosOmitidos": [
+    "usuarios",
+    "contraseñas",
+    "tokens",
+    "perfiles completos",
+    "datos de estudiantes"
+  ],
+  "resultados": [
+    {
+      "prueba": "login ESTUDIANTE",
+      "metodo": "POST /auth/login",
+      "http": 200,
+      "rol": "ESTUDIANTE",
+      "resultado": "PASS"
+    },
+    {
+      "prueba": "login DOCENTE",
+      "metodo": "POST /auth/login",
+      "http": 200,
+      "rol": "DOCENTE",
+      "resultado": "PASS"
+    },
+    {
+      "prueba": "credenciales incorrectas",
+      "metodo": "POST /auth/login",
+      "http": 401,
+      "resultado": "PASS"
+    },
+    {
+      "prueba": "identidad/restauración ESTUDIANTE",
+      "metodo": "GET /auth/me",
+      "http": 200,
+      "rol": "ESTUDIANTE",
+      "resultado": "PASS"
+    },
+    {
+      "prueba": "identidad/restauración DOCENTE",
+      "metodo": "GET /auth/me",
+      "http": 200,
+      "rol": "DOCENTE",
+      "resultado": "PASS"
+    },
+    {
+      "prueba": "recurso permitido ESTUDIANTE",
+      "metodo": "GET /estudiantes/progreso",
+      "http": 200,
+      "resultado": "PASS"
+    },
+    {
+      "prueba": "estudiante intenta panel docente",
+      "metodo": "GET /docente/cursos",
+      "http": 403,
+      "resultado": "PASS: acceso rechazado"
+    },
+    {
+      "prueba": "recurso permitido DOCENTE",
+      "metodo": "GET /docente/cursos",
+      "http": 200,
+      "resultado": "PASS"
+    },
+    {
+      "prueba": "docente intenta recurso de estudiante",
+      "metodo": "GET /estudiantes/progreso",
+      "http": 403,
+      "resultado": "PASS: acceso rechazado"
+    },
+    {
+      "prueba": "sesión sin Authorization tras limpieza local",
+      "metodo": "GET /docente/cursos",
+      "http": 401,
+      "resultado": "PASS: token ausente no autoriza"
+    }
+  ],
+  "efectos": "Solo login y consultas GET; no se alteraron datos académicos."
+}

@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { brandColors, brandRadius } from '../../../config/brandTheme';
-import { spacing, typography } from '../../../config/theme';
+import { brandColors } from '../../../config/brandTheme';
+import { spacing } from '../../../config/theme';
 import {
   EducationAction,
-  EducationCard,
   EducationHero,
   EducationMessage,
   EducationScreen,
@@ -15,7 +14,6 @@ import BuscadorElementos from '../components/BuscadorElementos';
 import ElementoCard from '../components/ElementoCard';
 import ChemistryIcon from '../components/ChemistryIcon';
 import EstadoCatalogoPorDefecto from '../components/EstadoCatalogo';
-import { DATOS_PROVISIONALES, ELEMENTOS_PROVISIONALES } from '../data/elementosProvisionales';
 import { QUIMICA_ROUTES } from '../routes';
 import { notificarSeleccion, resolverElementos } from '../services/catalogoIntegration';
 import { filtrarElementos as filtrarElementosPorDefecto } from '../services/filtrarElementos';
@@ -37,6 +35,14 @@ function InicioScreen({ navigation, nombreCompleto, docente = false }) {
         }
         illustration={<ChemistryIcon type="atom" inHero />}
       />
+      {docente && (
+        <EducationAction
+          title="Mis cursos"
+          description="Cursos asignados y supervisión de estudiantes."
+          icon={<ChemistryIcon type="book" />}
+          onPress={() => navigation.navigate(QUIMICA_ROUTES.cursosDocente)}
+        />
+      )}
       <EducationAction
         title="Lecciones"
         description="Unidades y temas de Química."
@@ -59,24 +65,6 @@ export function InicioEstudianteScreen({ navigation, nombreCompleto }) {
 
 export function InicioDocenteScreen({ navigation, nombreCompleto }) {
   return <InicioScreen navigation={navigation} nombreCompleto={nombreCompleto} docente />;
-}
-
-export function UnidadesLeccionesScreen() {
-  return (
-    <EducationScreen>
-      <EducationHero
-        eyebrow="Aprendizaje"
-        title="Unidades y lecciones"
-        description="Los temas de Química estarán organizados por unidad."
-        illustration={<ChemistryIcon type="book" inHero />}
-      />
-      <EducationMessage
-        icon={<ChemistryIcon type="book" />}
-        title="Contenido en preparación"
-        description="Aquí podrás abrir una unidad y consultar sus lecciones cuando estén disponibles."
-      />
-    </EducationScreen>
-  );
 }
 
 function MensajeSinCoincidencias() {
@@ -104,7 +92,7 @@ function MensajeSinCoincidencias() {
  */
 export function CatalogoScreen({
   navigation,
-  elementos = ELEMENTOS_PROVISIONALES,
+  elementos,
   consulta: consultaExterna,
   filtrarElementos = filtrarElementosPorDefecto,
   buscador,
@@ -163,11 +151,6 @@ export function CatalogoScreen({
           illustration={<ChemistryIcon type="table" inHero />}
         />
         {buscadorNode}
-        {elementos === ELEMENTOS_PROVISIONALES && DATOS_PROVISIONALES ? (
-          <Text style={styles.notice}>
-            Datos provisionales: 1 registro verificado en la API. Pendiente de integrar Q-24.
-          </Text>
-        ) : null}
       </View>
       <EstadoCatalogo loading={loading} error={error} items={elementos} onRetry={onRetry}>
         {lista}
@@ -176,79 +159,7 @@ export function CatalogoScreen({
   );
 }
 
-export function FichaElementoScreen() {
-  return (
-    <EducationScreen>
-      <EducationHero
-        eyebrow="Tabla periódica"
-        title="Ficha de elemento"
-        description="Vista provisional sin datos del elemento."
-        illustration={<ChemistryIcon type="atom" inHero />}
-      />
-      <EducationCard>
-        <View style={styles.elementHeader}>
-          <View style={styles.elementTile}>
-            <Text style={styles.atomicNumber} accessible={false}>
-              —
-            </Text>
-            <Text style={styles.symbol} accessible={false}>
-              —
-            </Text>
-          </View>
-          <View style={styles.elementName}>
-            <Text style={styles.title}>Nombre del elemento</Text>
-            <Text style={styles.pending}>Sin datos disponibles</Text>
-          </View>
-        </View>
-        <View style={styles.property}>
-          <Text style={styles.propertyLabel}>Símbolo</Text>
-          <Text style={styles.pending}>Pendiente</Text>
-        </View>
-        <View style={styles.property}>
-          <Text style={styles.propertyLabel}>Número atómico</Text>
-          <Text style={styles.pending}>Pendiente</Text>
-        </View>
-        <View style={styles.property}>
-          <Text style={styles.propertyLabel}>Propiedades</Text>
-          <Text style={styles.pending}>Pendientes</Text>
-        </View>
-      </EducationCard>
-    </EducationScreen>
-  );
-}
-
 const styles = StyleSheet.create({
-  elementHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  elementTile: {
-    width: 76,
-    height: 76,
-    padding: spacing.sm,
-    justifyContent: 'center',
-    backgroundColor: brandColors.accentSurface,
-    borderColor: brandColors.secondary,
-    borderWidth: 1,
-    borderRadius: brandRadius.control,
-  },
-  atomicNumber: { position: 'absolute', top: 5, right: 8, color: brandColors.muted, fontSize: 14 },
-  symbol: { textAlign: 'center', color: brandColors.primary, fontSize: 30, fontWeight: '800' },
-  elementName: { flex: 1, gap: 4 },
-  title: { color: brandColors.primary, fontSize: 18, fontWeight: '700' },
-  property: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: brandColors.border,
-    paddingTop: spacing.sm,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  propertyLabel: { color: brandColors.text, fontSize: typography.body, fontWeight: '600' },
-  pending: { color: brandColors.muted, fontSize: typography.body },
   screen: { flex: 1, backgroundColor: brandColors.background },
   header: {
     width: '100%',
@@ -257,11 +168,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
-  },
-  notice: {
-    color: brandColors.muted,
-    fontSize: 14,
-    lineHeight: 20,
   },
   listArea: { flex: 1 },
   list: {
