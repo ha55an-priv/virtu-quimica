@@ -1,6 +1,40 @@
 # Pruebas funcionales y automatizadas de cuestionarios de Química
 
-## Resultados y procedencia
+## Validación de integración en Expo Go
+
+Estos resultados manuales se consignan a partir del reporte del equipo. En esta revisión no
+se repitieron pruebas en dispositivo ni se escribieron datos en el backend.
+
+| Caso manual                         | Resultado reportado y alcance                                                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Temporizador                        | Funcionamiento reportado. La pantalla muestra el tiempo restante del intento.                                                                                                        |
+| Vencimiento                         | Funcionamiento reportado. Al agotarse el tiempo, se bloquea el cuestionario.                                                                                                         |
+| Recuperación del resultado oficial  | Funcionamiento reportado. El flujo permite recuperar el resultado oficial del intento.                                                                                               |
+| Recuperación de unidades y progreso | Funcionamiento reportado. BUG-04 conserva además la confirmación de que la unidad pasó a estudiada en Expo Go.                                                                       |
+| Aprobación y reprobación            | La evidencia histórica de esta página registra 4/5 aprobado y 3/5 reprobado.                                                                                                         |
+| Consultas del panel docente         | Funcionamiento reportado. El reporte no detalla cuentas, IDs, respuestas ni variantes de error.                                                                                      |
+| Modo avión antes de iniciar         | Defecto reproducido en Expo Go por el usuario. Tras reconectar, el botón seguía bloqueado y reabrir habilitaba el inicio. Queda por repetir en dispositivo con la corrección actual. |
+
+### Regresiones automatizadas del inicio
+
+La pantalla hace una lectura autenticada de `GET /lecciones/:id` antes de intentar el
+`POST /cuestionarios/{id}/iniciar`. Si falla esa lectura, el POST no se ejecutó y el
+estudiante puede volver a presionar **Iniciar cuestionario**. La referencia del temporizador se
+captura inmediatamente antes del POST, una vez terminada la lectura. Las pruebas simulan
+también un error de red después de invocar el POST y comprueban que no se reenvía. Reabrir la
+lección conserva el bloqueo en curso o incierto para la misma sesión en memoria.
+
+### Limitación pendiente del contrato
+
+La lectura previa comprueba que pudo hacerse una consulta, pero un corte posterior puede
+dejar el inicio incierto. El [Swagger publicado](https://backend-virtu.onrender.com/docs/)
+no documenta una consulta de intento activo ni una clave de idempotencia para iniciar. El
+historial de resultados no permite determinar si existe un intento aún en curso. La aplicación
+mantiene la protección en memoria durante la sesión actual. Un reinicio de la app o una nueva
+sesión no conserva ese estado ni demuestra qué procesó el servidor. La reconciliación de un
+inicio incierto requiere soporte del backend.
+
+## Resultados históricos y procedencia
 
 Las pruebas automatizadas ejecutan servicios y controladores reales con transporte simulado.
 Las pruebas de pantalla renderizan el JSX con primitivas nativas aisladas. Ninguna de ellas

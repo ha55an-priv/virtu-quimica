@@ -78,6 +78,7 @@ export default function UnidadesLeccionesScreen({
   cargarProgreso = consultarProgresoGlobal,
   onSelectLeccion,
   rol,
+  perfilSesion,
   leccionActualizada = null,
 }) {
   const [contenido, setContenido] = useState(null);
@@ -186,6 +187,7 @@ export default function UnidadesLeccionesScreen({
         key={String(leccionSeleccionada.id)}
         leccion={leccionSeleccionada}
         rol={rol}
+        perfilSesion={perfilSesion}
         onVolver={() => setLeccionSeleccionada(null)}
         onLeccionActualizada={registrarProgreso}
       />
@@ -208,9 +210,22 @@ export default function UnidadesLeccionesScreen({
           <View style={styles.resumen}>
             <ResumenProgresoGlobal progreso={progreso} />
             {errorProgreso ? (
-              <Text accessibilityRole="alert" style={styles.resumenError}>
-                {errorProgreso}
-              </Text>
+              <View>
+                <Text accessibilityRole="alert" style={styles.resumenError}>
+                  {errorProgreso}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Reintentar carga del progreso global"
+                  onPress={() => {
+                    setErrorProgreso(null);
+                    setRefrescoProgreso((numero) => numero + 1);
+                  }}
+                  style={styles.button}
+                >
+                  <Text style={styles.buttonText}>Reintentar progreso</Text>
+                </Pressable>
+              </View>
             ) : null}
           </View>
         ) : null}

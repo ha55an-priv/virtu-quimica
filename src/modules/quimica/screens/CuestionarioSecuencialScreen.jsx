@@ -11,6 +11,34 @@ import ResultadosCuestionarioScreen from './ResultadosCuestionarioScreen.jsx';
 
 const sinIntento = Object.freeze({ fase: 'vacio', intento: null, confirmadas: 0 });
 
+function TiempoRestante({ segundos }) {
+  if (segundos == null) {
+    return <Text style={styles.tiempoNoDisponible}>Tiempo restante no disponible</Text>;
+  }
+
+  const minutos = String(Math.floor(segundos / 60)).padStart(2, '0');
+  const segundosDelMinuto = String(segundos % 60).padStart(2, '0');
+  const tiempo = minutos + ':' + segundosDelMinuto;
+  let color = brandColors.primary;
+  if (segundos <= 30) color = brandColors.errorText;
+  else if (segundos <= 60) color = '#9A4700';
+
+  return (
+    <View style={styles.relojFila} accessible accessibilityLabel={'Tiempo restante: ' + tiempo}>
+      <View
+        style={[styles.reloj, { borderColor: color }]}
+        importantForAccessibility="no-hide-descendants"
+      >
+        <View style={[styles.manecillas, { borderColor: color }]} />
+      </View>
+      <View>
+        <Text style={[styles.etiquetaTiempo, { color }]}>Tiempo restante</Text>
+        <Text style={[styles.tiempo, { color }]}>{tiempo}</Text>
+      </View>
+    </View>
+  );
+}
+
 export function VistaCuestionarioSecuencial({
   estado = sinIntento,
   onSeleccionar,
@@ -25,8 +53,18 @@ export function VistaCuestionarioSecuencial({
     estado.fase !== 'pregunta' || estado.seleccionId === null || typeof onEnviar !== 'function';
   const puedeSalirEnIncierto = estado.fase === 'incierto' && typeof onSalir === 'function';
 
+  const cabecera =
+    estado.intento && estado.fase !== 'completado' ? (
+      <View style={styles.cabeceraPregunta}>
+        <Text style={styles.label}>
+          Pregunta {estado.indice + 1} de {estado.intento.totalPreguntas}
+        </Text>
+        <TiempoRestante segundos={estado.segundosRestantes} />
+      </View>
+    ) : null;
+
   return (
-    <EducationScreen>
+    <EducationScreen fixedHeader={cabecera}>
       <Text accessibilityRole="header" style={styles.title}>
         Cuestionario de Química
       </Text>
@@ -98,9 +136,6 @@ export function VistaCuestionarioSecuencial({
 
       {pregunta && estado.fase !== 'completado' ? (
         <>
-          <Text style={styles.label}>
-            Pregunta {estado.indice + 1} de {estado.intento.totalPreguntas}
-          </Text>
           <View
             accessibilityRole="progressbar"
             accessibilityLabel="Respuestas confirmadas"
@@ -211,6 +246,37 @@ export default function CuestionarioSecuencialScreen({ flujo, onVolver, onSalir 
 const styles = StyleSheet.create({
   title: { color: brandColors.primary, fontSize: typography.title, fontWeight: '800' },
   label: { color: brandColors.primary, fontSize: 18, fontWeight: '700' },
+  cabeceraPregunta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: brandColors.surface,
+    borderColor: brandColors.border,
+    borderWidth: 1,
+    borderRadius: brandRadius.control,
+    padding: spacing.sm,
+  },
+  relojFila: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  reloj: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  manecillas: {
+    width: 5,
+    height: 6,
+    borderLeftWidth: 1.5,
+    borderBottomWidth: 1.5,
+    transform: [{ translateX: 2 }, { translateY: -2 }],
+  },
+  etiquetaTiempo: { fontSize: 13, fontWeight: '600' },
+  tiempo: { fontSize: typography.title, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  tiempoNoDisponible: { color: brandColors.muted, fontSize: typography.body },
   body: { color: brandColors.text, fontSize: typography.body, lineHeight: 24 },
   error: { color: brandColors.errorText, fontSize: typography.body, lineHeight: 24 },
   status: { gap: spacing.sm, alignItems: 'center' },

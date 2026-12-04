@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 
 import { crearCuestionarioConResultados } from '../services/cuestionarioConResultados.js';
-import { crearServicioCuestionarios } from '../services/cuestionariosService.js';
+import { crearServicioCuestionarios, INICIO_NO_ENVIADO } from '../services/cuestionariosService.js';
 import { crearServicioResultados } from '../services/resultadosCuestionarioService.js';
 import { crearConfirmacionMock, crearIntentoMock } from './fixtures/cuestionarioSecuencial.mjs';
 
@@ -87,7 +87,8 @@ test('identificadores y cuerpos inválidos se rechazan antes de cualquier POST',
 
 test('rechaza intentos incompatibles y confirmaciones inesperadas', async () => {
   const intento = crearIntentoMock();
-  const servicio = (data) => crearServicioCuestionarios({ post: async () => ({ data }) });
+  const servicio = (data) =>
+    crearServicioCuestionarios({ get: async () => ({}), post: async () => ({ data }) });
   await assert.rejects(servicio(intento).iniciarCuestionario(4, { leccionId: 8 }), /otra lección/);
   intento.data.intentoId = null;
   await assert.rejects(servicio(intento).iniciarCuestionario(4), /intento y una lección válidos/);
@@ -117,4 +118,31 @@ test('conserva los errores HTTP y de conexión sin repetir escrituras', async ()
     );
     assert.equal(post.mock.callCount(), 2);
   }
+});
+
+test('distingue fallo previo al POST de pérdida de conexión después de intentarlo', async () => {
+  const fallo = Object.assign(new Error('red'), { code: 'ERR_NETWORK' });
+  const antesDeEnviar = mock.fn();
+  const get = mock.fn(async () => {
+    throw fallo;
+  });
+  const post = mock.fn(async () => {
+    throw fallo;
+  });
+  const { iniciarCuestionario } = crearServicioCuestionarios({ get, post });
+
+  await assert.rejects(
+    iniciarCuestionario(4, { leccionId: 27, antesDeEnviar }),
+    (error) => error.code === INICIO_NO_ENVIADO && error.cause === fallo,
+  );
+  assert.equal(post.mock.callCount(), 0);
+  assert.equal(antesDeEnviar.mock.callCount(), 0);
+
+  get.mock.mockImplementation(async () => ({}));
+  await assert.rejects(
+    iniciarCuestionario(4, { leccionId: 27, antesDeEnviar }),
+    (error) => error === fallo,
+  );
+  assert.equal(post.mock.callCount(), 1);
+  assert.equal(antesDeEnviar.mock.callCount(), 1);
 });

@@ -109,7 +109,13 @@ export default function AppNavigator() {
         name={QUIMICA_ROUTES.unidadesLecciones}
         options={{ title: 'Unidades y lecciones' }}
       >
-        {(props) => <UnidadesLeccionesScreen {...props} rol={session.profile.rol} />}
+        {(props) => (
+          <UnidadesLeccionesScreen
+            {...props}
+            rol={session.profile.rol}
+            perfilSesion={session.profile}
+          />
+        )}
       </Stack.Screen>
       {session.profile.rol === ROLES.docente && (
         <Stack.Screen name={QUIMICA_ROUTES.cursosDocente} options={{ title: 'Mis cursos' }}>

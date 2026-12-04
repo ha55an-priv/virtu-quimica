@@ -146,7 +146,6 @@ const { CatalogoScreen } = cargarModulo('../screens/PlaceholderScreens.jsx', {
   '../components/ElementoCard': 'ElementoCard',
   '../components/ChemistryIcon': 'ChemistryIcon',
   '../components/EstadoCatalogo': EstadoCatalogo,
-  '../data/elementosProvisionales': require('../data/elementosProvisionales.js'),
   '../routes': { QUIMICA_ROUTES },
   '../services/catalogoIntegration': require('../services/catalogoIntegration.js'),
   '../services/filtrarElementos': require('../services/filtrarElementos.js'),
@@ -167,7 +166,8 @@ test('catálogo vacío usa RF-Q-03 y conserva el buscador', () => {
 test('RF-Q-05 conserva el listado, el mensaje sin coincidencias y la selección', () => {
   const calls = [];
   const navigation = { navigate: (...args) => calls.push(args) };
-  const lista = estadoDePantalla(CatalogoScreen({ consulta: 'oxigeno', navigation }));
+  const { elementos } = require('../data/elementosQuimicos.json');
+  const lista = estadoDePantalla(CatalogoScreen({ elementos, consulta: 'oxigeno', navigation }));
   assert.equal(lista.type, 'FlatList');
   assert.equal(lista.props.data.length, 1);
   const [item] = lista.props.data;
@@ -179,7 +179,7 @@ test('RF-Q-05 conserva el listado, el mensaje sin coincidencias y la selección'
   assert.equal(ruta, QUIMICA_ROUTES.fichaElemento);
   assert.equal(parametros.elementoId, item.id);
 
-  const sinCoincidencias = estadoDePantalla(CatalogoScreen({ consulta: 'zz' }));
+  const sinCoincidencias = estadoDePantalla(CatalogoScreen({ elementos, consulta: 'zz' }));
   assert.equal(sinCoincidencias.type, 'FlatList');
   assert.equal(sinCoincidencias.props.data.length, 0);
   const mensaje = sinCoincidencias.props.ListEmptyComponent;

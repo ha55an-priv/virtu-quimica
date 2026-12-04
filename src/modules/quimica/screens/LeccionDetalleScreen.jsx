@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,7 +8,12 @@ import EstadoProgresoLeccion from '../components/EstadoProgresoLeccion';
 import { mensajeErrorContenido } from '../services/contenidoMappers.js';
 import { obtenerLeccion } from '../services/contenidosService.js';
 import { crearCuestionarioConResultados } from '../services/cuestionarioConResultados.js';
-import { iniciarCuestionario } from '../services/cuestionariosService.js';
+import {
+  crearControlInicio,
+  iniciarCuestionario,
+  INICIO_NO_ENVIADO,
+  obtenerControlInicio,
+} from '../services/cuestionariosService.js';
 import { esIdAcademico } from '../services/identificadorAcademico.js';
 import {
   ROL_ESTUDIANTE,
@@ -31,10 +36,10 @@ function Seccion({ titulo, contenido }) {
   );
 }
 
-function esFalloInicioConfirmado(fallo) {
-  if (typeof fallo?.response?.status === 'number') return true;
-  if (fallo?.code === 'Q16_CONTRATO_INVALIDO') return true;
-  return false;
+function esRechazoDeInicio(fallo) {
+  const status = fallo?.response?.status;
+  // Solo los rechazos explícitos permiten habilitar otro inicio.
+  return [400, 401, 403, 404].includes(status);
 }
 
 /**
@@ -45,6 +50,7 @@ function esFalloInicioConfirmado(fallo) {
 export default function LeccionDetalleScreen({
   leccion,
   rol,
+  perfilSesion,
   cargarLeccion = obtenerLeccion,
   marcarEstudiada = marcarLeccionEstudiada,
   iniciarIntento = iniciarCuestionario,
@@ -59,8 +65,14 @@ export default function LeccionDetalleScreen({
   const [errorMarcado, setErrorMarcado] = useState(null);
   const [avisoMarcado, setAvisoMarcado] = useState(null);
   const marcadoEnCurso = useRef(false);
-  const [cuestionario, setCuestionario] = useState({ fase: 'listo' });
-  const inicioSolicitado = useRef(false);
+  const [controlInicio] = useState(() =>
+    perfilSesion ? obtenerControlInicio(perfilSesion, leccion?.id) : crearControlInicio(),
+  );
+  const cuestionario = useSyncExternalStore(
+    controlInicio.suscribir,
+    controlInicio.obtenerEstado,
+    controlInicio.obtenerEstado,
+  );
 
   const idLeccion = leccion?.id;
   const idInvalido = idLeccion === null || idLeccion === undefined;
@@ -95,8 +107,6 @@ export default function LeccionDetalleScreen({
     setError(null);
     setErrorMarcado(null);
     setAvisoMarcado(null);
-    inicioSolicitado.current = false;
-    setCuestionario({ fase: 'listo' });
     setIntentos((numero) => numero + 1);
   };
 
@@ -142,32 +152,39 @@ export default function LeccionDetalleScreen({
     !cargandoMostrado && !errorMostrado && detalle && !detalle.definicion && !detalle.ejemplo;
 
   const iniciar = async () => {
-    if (inicioSolicitado.current || !puedeIniciar) return;
-    if (cuestionario.fase === 'incierto') return;
-    inicioSolicitado.current = true;
-    setCuestionario({ fase: 'iniciando' });
+    if (!puedeIniciar || !['listo', 'error'].includes(controlInicio.obtenerEstado().fase)) return;
+    controlInicio.actualizar({ fase: 'iniciando' });
     try {
-      const referenciaLocalMs = Date.now();
-      const intento = await iniciarIntento(detalle.cuestionarioId, { leccionId: idLeccion });
+      let referenciaLocalMs;
+      const intento = await iniciarIntento(detalle.cuestionarioId, {
+        leccionId: idLeccion,
+        antesDeEnviar: () => {
+          referenciaLocalMs = Date.now();
+        },
+      });
       const flujo = crearCuestionarioConResultados({
         intento,
         referenciaLocalMs,
         cuestionarioId: detalle.cuestionarioId,
       });
-      setCuestionario({ fase: 'activo', flujo });
+      controlInicio.actualizar({ fase: 'activo', flujo });
     } catch (fallo) {
-      if (esFalloInicioConfirmado(fallo)) {
-        inicioSolicitado.current = false;
-        setCuestionario({
+      const mensaje =
+        fallo?.code === 'Q16_CONTRATO_INVALIDO' ? fallo.message : mensajeErrorContenido(fallo);
+      if (fallo?.code === INICIO_NO_ENVIADO) {
+        controlInicio.actualizar({
           fase: 'error',
-          error:
-            fallo?.code === 'Q16_CONTRATO_INVALIDO' ? fallo.message : mensajeErrorContenido(fallo),
+          error: `No se envió la solicitud de inicio. ${mensajeErrorContenido(fallo.cause)} Puedes reintentar.`,
         });
         return;
       }
-      setCuestionario({
+      if (esRechazoDeInicio(fallo)) {
+        controlInicio.actualizar({ fase: 'error', error: mensaje });
+        return;
+      }
+      controlInicio.actualizar({
         fase: 'incierto',
-        error: `${mensajeErrorContenido(fallo)} No es posible comprobar si el servidor registró el intento; regresa a la lección sin reenviar automáticamente.`,
+        error: `${mensaje} No es posible comprobar si el servidor registró el intento; volver a abrir esta lección no habilita otro inicio durante esta sesión.`,
       });
     }
   };
@@ -176,17 +193,15 @@ export default function LeccionDetalleScreen({
     const estado = leccionActualizada.estadoEstudiante;
     await onLeccionActualizada?.({ leccionId: leccionActualizada.id, estado });
     setDetalle((previo) => ({ ...previo, estadoEstudiante: estado }));
-    inicioSolicitado.current = false;
-    setCuestionario({ fase: 'listo' });
+    controlInicio.actualizar({ fase: 'listo' });
   };
 
   const salirDelCuestionario = () => {
-    inicioSolicitado.current = false;
-    setCuestionario({ fase: 'listo' });
+    controlInicio.actualizar({ fase: 'listo' });
     recargar();
   };
 
-  if (cuestionario.fase === 'activo') {
+  if (cuestionario.fase === 'activo' && !cargandoMostrado && !errorMostrado) {
     return (
       <CuestionarioSecuencialScreen
         flujo={cuestionario.flujo}
@@ -196,8 +211,7 @@ export default function LeccionDetalleScreen({
     );
   }
 
-  const botonInicioHabilitado =
-    cuestionario.fase === 'listo' || cuestionario.fase === 'error';
+  const botonInicioHabilitado = cuestionario.fase === 'listo' || cuestionario.fase === 'error';
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>

@@ -8,6 +8,7 @@ const babel = require('@babel/core');
 
 // Render aislado del JSX real. No es una prueba en dispositivo ni una llamada HTTP real.
 const progreso = import('../services/progresoLeccion.js');
+const cuestionarios = import('../services/cuestionariosService.js');
 const fixtures = import('../__tests__/fixtures/cuestionarioSecuencial.mjs');
 const filename = path.join(__dirname, '../screens/LeccionDetalleScreen.jsx');
 const { code } = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
@@ -24,6 +25,7 @@ const ciclo = () => new Promise((resolve) => setImmediate(resolve));
 
 async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestionario }) {
   const modulos = await progreso;
+  const servicio = await cuestionarios;
   let estados = [];
   let referencias = [];
   let indice;
@@ -39,9 +41,11 @@ async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestion
         if (!(posicion in referencias)) referencias[posicion] = { current: inicial };
         return referencias[posicion];
       },
+      useSyncExternalStore: (_suscribir, obtenerEstado) => obtenerEstado(),
       useState: (inicial) => {
         const posicion = indice++;
-        if (!(posicion in estados)) estados[posicion] = inicial;
+        if (!(posicion in estados))
+          estados[posicion] = typeof inicial === 'function' ? inicial() : inicial;
         return [
           estados[posicion],
           (valor) => {
@@ -81,7 +85,7 @@ async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestion
       crearCuestionarioConResultados: (opciones) => ({ ...opciones }),
     },
     '../services/cuestionariosService': { iniciarCuestionario },
-    '../services/cuestionariosService.js': { iniciarCuestionario },
+    '../services/cuestionariosService.js': { ...servicio, iniciarCuestionario },
     '../services/identificadorAcademico': require('../services/identificadorAcademico.js'),
     '../services/identificadorAcademico.js': require('../services/identificadorAcademico.js'),
     '../services/progresoLeccion': modulos,
@@ -90,7 +94,6 @@ async function montarPantalla({ obtenerLeccion, marcarEstudiada, iniciarCuestion
     '../services/progresoLeccionService.js': { marcarLeccionEstudiada: marcarEstudiada },
     './CuestionarioSecuencialScreen': 'CuestionarioSecuencialScreen',
     './CuestionarioSecuencialScreen.jsx': 'CuestionarioSecuencialScreen',
-    
   };
   const sandbox = { exports: {}, AbortController, require: (name) => dependencias[name] };
   vm.runInNewContext(code, sandbox, { filename });
@@ -234,6 +237,7 @@ test('doble pulsación inicia una vez y el regreso aplica el progreso oficial al
       llamadas++;
       assert.equal(id, 30);
       assert.equal(opciones.leccionId, 4);
+      opciones.antesDeEnviar();
       return inicio;
     },
   });
@@ -314,33 +318,6 @@ test('una cuenta DOCENTE ve el estado pero no puede marcar progreso ajeno', asyn
   assert.match(textos(arbol), /Pendiente/);
   assert.match(textos(arbol), /cuentas de estudiante/);
   assert.equal(boton(arbol, 'Marcar lección como estudiada'), undefined);
-  cancelar();
-});
-
-test('la pérdida de conexión al iniciar muestra el error y no envía un segundo POST desde el mismo detalle', async () => {
-  let llamadas = 0;
-  const pantalla = await montarPantalla({
-    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
-    iniciarCuestionario: async () => {
-      llamadas++;
-      throw Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
-    },
-  });
-  const vista = pantalla.abrir({ leccion, rol: 'ESTUDIANTE' });
-  const cancelar = await cargar(pantalla, vista);
-  const iniciar = boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress;
-  iniciar();
-  await ciclo();
-  const detalle = pantalla.render(vista);
-  assert.match(textos(detalle), /No se pudo confirmar el inicio/);
-  assert.match(textos(detalle), /No se pudo conectar con el servidor/);
-  assert.equal(boton(detalle, 'Iniciar cuestionario').props.disabled, true);
-  assert.equal(
-    nodos(detalle).some((nodo) => nodo.type === 'CuestionarioSecuencialScreen'),
-    false,
-  );
-  iniciar();
-  assert.equal(llamadas, 1);
   cancelar();
 });
 
@@ -432,14 +409,14 @@ test('la pérdida de conexión al iniciar informa que no se puede comprobar y no
   cancelar();
 });
 
-test('BUG-03: un fallo confirmado del servidor habilita nuevamente Iniciar cuestionario para reintentar', async () => {
+test('BUG-03: un rechazo HTTP 400 habilita nuevamente Iniciar cuestionario para reintentar', async () => {
   let llamadas = 0;
   const pantalla = await montarPantalla({
     obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
     iniciarCuestionario: async () => {
       llamadas++;
       if (llamadas === 1) {
-        throw { response: { status: 500 } };
+        throw { response: { status: 400 } };
       }
       return { data: { intentoId: 88 } };
     },
@@ -460,4 +437,114 @@ test('BUG-03: un fallo confirmado del servidor habilita nuevamente Iniciar cuest
   assert.equal(activo.type, 'CuestionarioSecuencialScreen');
   assert.equal(activo.props.flujo.intento.data.intentoId, 88);
   cancelar();
+});
+for (const [caso, fallo] of [
+  ['HTTP 408', { response: { status: 408 } }],
+  ['HTTP 409', { response: { status: 409 } }],
+  ['HTTP 500', { response: { status: 500 } }],
+  ['un intento inválido', { code: 'Q16_CONTRATO_INVALIDO', message: 'El intento es inválido.' }],
+]) {
+  test(`el inicio incierto por ${caso} conserva el bloqueo y no repite el POST`, async () => {
+    let llamadas = 0;
+    const pantalla = await montarPantalla({
+      obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+      iniciarCuestionario: async () => {
+        llamadas++;
+        throw fallo;
+      },
+    });
+    const vista = pantalla.abrir({ leccion, rol: 'ESTUDIANTE' });
+    const cancelar = await cargar(pantalla, vista);
+    const iniciar = boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress;
+    iniciar();
+    await ciclo();
+    const detalle = pantalla.render(vista);
+    assert.match(textos(detalle), /No es posible comprobar si el servidor registró el intento/);
+    if (fallo.message) assert.ok(textos(detalle).includes(fallo.message));
+    assert.equal(boton(detalle, 'Iniciar cuestionario').props.disabled, true);
+    iniciar();
+    assert.equal(llamadas, 1);
+    cancelar();
+  });
+}
+
+test('modo avión antes del POST permite otro toque tras volver la red', async () => {
+  const { crearServicioCuestionarios } = await cuestionarios;
+  const { crearIntentoMock } = await fixtures;
+  const intento = crearIntentoMock();
+  intento.data.leccion.id = leccion.id;
+  let conectado = false;
+  let posts = 0;
+  const pantalla = await montarPantalla({
+    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+    ...crearServicioCuestionarios({
+      get: async () => {
+        if (!conectado) throw Object.assign(new Error('red'), { code: 'ERR_NETWORK' });
+      },
+      post: async () => {
+        posts++;
+        return { data: intento };
+      },
+    }),
+  });
+  const vista = pantalla.abrir({ leccion, rol: 'ESTUDIANTE' });
+  const cancelar = await cargar(pantalla, vista);
+  boton(pantalla.render(vista), 'Iniciar cuestionario').props.onPress();
+  await ciclo();
+
+  const error = pantalla.render(vista);
+  assert.match(textos(error), /No se envió la solicitud de inicio/);
+  assert.match(textos(error), /Puedes reintentar/);
+  assert.equal(boton(error, 'Iniciar cuestionario').props.disabled, false);
+  assert.equal(posts, 0);
+
+  conectado = true;
+  await ciclo();
+  assert.equal(posts, 0);
+  boton(error, 'Iniciar cuestionario').props.onPress();
+  await ciclo();
+  assert.equal(posts, 1);
+  assert.equal(pantalla.render(vista).props.flujo.intento, intento);
+  cancelar();
+});
+
+test('reabrir una lección mantiene bloqueados el inicio en curso y el inicio incierto', async () => {
+  let rechazar;
+  let posts = 0;
+  const pendiente = new Promise((_resolve, reject) => {
+    rechazar = reject;
+  });
+  const props = { leccion, rol: 'ESTUDIANTE', perfilSesion: {} };
+  const opciones = {
+    obtenerLeccion: async () => ({ ...detalleBase, tieneCuestionario: true, cuestionarioId: 30 }),
+    iniciarCuestionario: async () => {
+      posts++;
+      return pendiente;
+    },
+  };
+  const primera = await montarPantalla(opciones);
+  const vista = primera.abrir(props);
+  const cancelarPrimera = await cargar(primera, vista);
+  boton(primera.render(vista), 'Iniciar cuestionario').props.onPress();
+  cancelarPrimera();
+
+  const segunda = await montarPantalla(opciones);
+  const nuevaVista = segunda.abrir(props);
+  const cancelarSegunda = await cargar(segunda, nuevaVista);
+  assert.equal(boton(segunda.render(nuevaVista), 'Iniciar cuestionario').props.disabled, true);
+
+  rechazar(Object.assign(new Error('red después del POST'), { code: 'ERR_NETWORK' }));
+  await ciclo();
+  cancelarSegunda();
+
+  const tercera = await montarPantalla(opciones);
+  const vistaTrasFallo = tercera.abrir(props);
+  const cancelarTercera = await cargar(tercera, vistaTrasFallo);
+  const detalle = tercera.render(vistaTrasFallo);
+  assert.match(textos(detalle), /no habilita otro inicio durante esta sesión/);
+  const inicio = boton(detalle, 'Iniciar cuestionario');
+  assert.equal(inicio.props.disabled, true);
+  inicio.props.onPress();
+  assert.equal(posts, 1);
+  cancelarTercera();
 });

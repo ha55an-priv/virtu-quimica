@@ -26,7 +26,7 @@ export function crearFlujoCuestionarioSecuencial({
 }) {
   let estado = crearEstadoSecuencia(intento);
   const tiempo = crearReferenciaTiempo(intento?.data, referenciaLocalMs, ahora);
-  estado = Object.freeze({ ...estado, tiempo });
+  estado = Object.freeze({ ...estado, tiempo, segundosRestantes: null });
   if (estado.intento && typeof responder !== 'function') {
     estado = Object.freeze({
       ...estado,
@@ -38,8 +38,7 @@ export function crearFlujoCuestionarioSecuencial({
   const solicitudes = new Map();
   const envioOmitido = Symbol('envio-omitido-localmente');
 
-  function actualizar(accion) {
-    const siguiente = reducirSecuencia(estado, accion);
+  function publicar(siguiente) {
     if (siguiente !== estado) {
       estado = siguiente;
       for (const notificar of oyentes) notificar();
@@ -47,9 +46,24 @@ export function crearFlujoCuestionarioSecuencial({
     return estado;
   }
 
+  function actualizar(accion) {
+    return publicar(reducirSecuencia(estado, accion));
+  }
+
   function verificarTiempo() {
-    if (ahora() >= tiempo.vencimientoLocalMs) actualizar({ tipo: 'vencer' });
-    return estado;
+    if (estado.fase === 'completado' || estado.fase === 'recuperacion') return estado;
+
+    const restanteMs = tiempo.vencimientoLocalMs - ahora();
+    const siguiente = restanteMs <= 0 ? reducirSecuencia(estado, { tipo: 'vencer' }) : estado;
+    if (tiempo.origen !== 'backend' || !siguiente.intento) return publicar(siguiente);
+
+    const segundosRestantes =
+      siguiente.fase === 'vencido' ? 0 : Math.max(0, Math.ceil(restanteMs / 1000));
+    return publicar(
+      segundosRestantes === siguiente.segundosRestantes
+        ? siguiente
+        : Object.freeze({ ...siguiente, segundosRestantes }),
+    );
   }
 
   verificarTiempo();
