@@ -21,7 +21,7 @@ export function crearCuestionarioConResultados({
     referenciaLocalMs,
   });
   let resultados = null;
-  return {
+  const flujo = {
     ...secuencia,
     obtenerFlujoResultados() {
       const estado = secuencia.obtenerEstado();
@@ -51,4 +51,15 @@ export function crearCuestionarioConResultados({
       return resultados;
     },
   };
+
+  // Antes de los suscriptores de la UI: Q-17 ya está finalizando cuando se muestra.
+  // Solo el cierre normal tras «Ver resultados»; recuperación conserva su acción explícita.
+  secuencia.suscribir(() => {
+    const estado = secuencia.obtenerEstado();
+    if (estado.fase === 'completado' && estado.confirmadas === 5) {
+      void flujo.obtenerFlujoResultados().finalizar();
+    }
+  });
+
+  return flujo;
 }
