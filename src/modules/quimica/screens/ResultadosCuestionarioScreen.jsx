@@ -53,7 +53,7 @@ export function VistaResultadosCuestionario({
             {estado.consultando
               ? 'Consultando el historial oficial…'
               : estado.fase === 'finalizando'
-                ? 'Finalizando el intento…'
+                ? 'Finalizando cuestionario...'
                 : 'Actualizando el estado de la lección…'}
           </Text>
         </View>
@@ -150,14 +150,14 @@ export function VistaResultadosCuestionario({
             No hay resultados disponibles
           </Text>
           <Text style={styles.body}>
-            {estado.fase === 'listo'
+            {estado.fase === 'listo' && estado.vencido
               ? 'Finaliza el intento para consultar tus resultados oficiales.'
               : 'Los resultados estarán disponibles cuando se complete un intento.'}
           </Text>
         </EducationCard>
       ) : null}
 
-      {['listo', 'finalizando'].includes(estado.fase) && !resultado ? (
+      {estado.vencido && ['listo', 'finalizando'].includes(estado.fase) && !resultado ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Finalizar cuestionario"
