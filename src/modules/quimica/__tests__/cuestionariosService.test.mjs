@@ -43,6 +43,12 @@ test('inicio, respuestas, cierre y progreso conservan la identidad y los datos d
     flujo.siguiente();
   }
   const resultados = flujo.obtenerFlujoResultados();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(resultados.obtenerEstado().fase, 'resultado');
+  assert.equal(
+    post.mock.calls.filter(({ arguments: [ruta] }) => ruta === '/intentos/91/finalizar').length,
+    1,
+  );
   const cierre = resultados.finalizar();
   assert.equal(resultados.finalizar(), cierre);
   const { resultado } = await cierre;
