@@ -115,16 +115,19 @@ for (const [aciertos, aprobado] of [
   });
 }
 
-test('carga de finalización deshabilita acciones y anuncia actividad', () => {
+test('carga de finalización oculta acciones y anuncia actividad', () => {
   const tree = Vista({
-    estado: { fase: 'finalizando', finalizacionIniciada: true },
+    estado: { fase: 'finalizando', finalizacionIniciada: true, puedeConsultar: true },
+    onConsultar: () => {},
     onFinalizar: () => {},
     onVolver: () => {},
   });
   assert.ok(nodos(tree).some((nodo) => nodo.type === 'ActivityIndicator'));
-  assert.equal(boton(tree, 'Finalizar cuestionario').props.disabled, true);
-  assert.equal(boton(tree, 'Volver a la lección').props.disabled, true);
-  assert.equal(boton(tree, 'Finalizar cuestionario').props.accessibilityState.busy, true);
+  assert.match(textos(tree), /Finalizando cuestionario\.\.\./);
+  assert.doesNotMatch(textos(tree), /No hay resultados disponibles|Finaliza el intento/);
+  assert.equal(boton(tree, 'Finalizar cuestionario'), undefined);
+  assert.equal(boton(tree, 'Consultar resultado oficial'), undefined);
+  assert.equal(boton(tree, 'Volver a la lección'), undefined);
 });
 
 test('la vista conserva la retroalimentación y advierte una aprobación contradictoria', async () => {
@@ -151,12 +154,13 @@ test('la vista conserva la retroalimentación y advierte una aprobación contrad
   assert.match(textos(tree), /Solución mock/);
 });
 
-test('doble pulsación real del handler del botón genera un único POST simulado', async () => {
+test('BUG-01: cierre explícito de intento vencido conserva protección frente a doble pulsación', async () => {
   const [, { crearFlujoResultadosCuestionario }] = await modulos;
   let envios = 0;
   const flujo = crearFlujoResultadosCuestionario({
     intentoId: 3,
     leccionId: 4,
+    vencido: true,
     finalizar: async () => {
       envios++;
       return resultadoMock();
@@ -218,10 +222,12 @@ test('error de refresco mantiene resultados y permite reintentar únicamente la 
       resultado: presentarResultadoCuestionario(resultadoMock()),
       finalizacionIniciada: true,
       errorRegreso: 'Mock de red',
+      puedeConsultar: true,
     },
     onVolver: () => {},
   });
   assert.match(textos(tree), /5\/5/);
+  assert.equal(boton(tree, 'Consultar resultado oficial'), undefined);
   assert.match(textos(tree), /No se pudo actualizar la lección/);
   assert.equal(boton(tree, 'Volver a la lección').props.disabled, false);
 });

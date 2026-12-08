@@ -332,7 +332,7 @@ test('snapshots estables, inmutables y suscripción cancelable', async () => {
   assert.ok(Object.isFrozen(flujo.obtenerEstado()));
 });
 
-test('integración real con Q-17: cinco confirmaciones habilitan una única instancia y una finalización', async () => {
+test('integración real con Q-17: Ver resultados inicia un único cierre automático tras cinco confirmaciones', async () => {
   const intento = crearIntentoMock();
   let confirmadas = 0;
   const finalizar = mock.fn(async (id) => ({
@@ -358,7 +358,10 @@ test('integración real con Q-17: cinco confirmaciones habilitan una única inst
   }
   const resultado = flujo.obtenerFlujoResultados();
   assert.equal(resultado, flujo.obtenerFlujoResultados());
-  assert.equal(finalizar.mock.callCount(), 0);
+  assert.equal(resultado.obtenerEstado().fase, 'finalizando');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(resultado.obtenerEstado().resultado.aciertos, 4);
+  assert.equal(finalizar.mock.callCount(), 1);
   await Promise.all([resultado.finalizar(), resultado.finalizar()]);
   assert.equal(finalizar.mock.callCount(), 1);
   assert.deepEqual(finalizar.mock.calls[0].arguments, [91]);

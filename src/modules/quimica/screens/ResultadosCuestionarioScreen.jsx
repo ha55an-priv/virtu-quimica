@@ -53,7 +53,7 @@ export function VistaResultadosCuestionario({
             {estado.consultando
               ? 'Consultando el historial oficial…'
               : estado.fase === 'finalizando'
-                ? 'Finalizando el intento…'
+                ? 'Finalizando cuestionario...'
                 : 'Actualizando el estado de la lección…'}
           </Text>
         </View>
@@ -64,7 +64,7 @@ export function VistaResultadosCuestionario({
           {estado.errorConsulta || estado.avisoConsulta}
         </Text>
       ) : null}
-      {estado.puedeConsultar ? (
+      {estado.fase !== 'finalizando' && !resultado && estado.puedeConsultar ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Consultar resultado oficial"
@@ -150,14 +150,14 @@ export function VistaResultadosCuestionario({
             No hay resultados disponibles
           </Text>
           <Text style={styles.body}>
-            {estado.fase === 'listo'
+            {estado.fase === 'listo' && estado.vencido
               ? 'Finaliza el intento para consultar tus resultados oficiales.'
               : 'Los resultados estarán disponibles cuando se complete un intento.'}
           </Text>
         </EducationCard>
       ) : null}
 
-      {['listo', 'finalizando'].includes(estado.fase) && !resultado ? (
+      {estado.vencido && ['listo', 'finalizando'].includes(estado.fase) && !resultado ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Finalizar cuestionario"
@@ -179,20 +179,22 @@ export function VistaResultadosCuestionario({
           {estado.errorRegreso} No se pudo actualizar la lección. Puedes reintentar esta consulta.
         </Text>
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Volver a la lección"
-        accessibilityState={{ disabled: regresoDeshabilitado, busy: ocupado }}
-        disabled={regresoDeshabilitado}
-        onPress={onVolver}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.pressed,
-          regresoDeshabilitado && styles.disabled,
-        ]}
-      >
-        <Text style={styles.buttonText}>Volver a la lección</Text>
-      </Pressable>
+      {estado.fase !== 'finalizando' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Volver a la lección"
+          accessibilityState={{ disabled: regresoDeshabilitado, busy: ocupado }}
+          disabled={regresoDeshabilitado}
+          onPress={onVolver}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.pressed,
+            regresoDeshabilitado && styles.disabled,
+          ]}
+        >
+          <Text style={styles.buttonText}>Volver a la lección</Text>
+        </Pressable>
+      ) : null}
     </EducationScreen>
   );
 }
