@@ -115,9 +115,10 @@ for (const [aciertos, aprobado] of [
   });
 }
 
-test('carga de finalización deshabilita acciones y anuncia actividad', () => {
+test('carga de finalización oculta acciones y anuncia actividad', () => {
   const tree = Vista({
-    estado: { fase: 'finalizando', finalizacionIniciada: true },
+    estado: { fase: 'finalizando', finalizacionIniciada: true, puedeConsultar: true },
+    onConsultar: () => {},
     onFinalizar: () => {},
     onVolver: () => {},
   });
@@ -125,8 +126,8 @@ test('carga de finalización deshabilita acciones y anuncia actividad', () => {
   assert.match(textos(tree), /Finalizando cuestionario\.\.\./);
   assert.doesNotMatch(textos(tree), /No hay resultados disponibles|Finaliza el intento/);
   assert.equal(boton(tree, 'Finalizar cuestionario'), undefined);
-  assert.equal(boton(tree, 'Volver a la lección').props.disabled, true);
-  assert.equal(boton(tree, 'Volver a la lección').props.accessibilityState.busy, true);
+  assert.equal(boton(tree, 'Consultar resultado oficial'), undefined);
+  assert.equal(boton(tree, 'Volver a la lección'), undefined);
 });
 
 test('la vista conserva la retroalimentación y advierte una aprobación contradictoria', async () => {

@@ -285,7 +285,7 @@ for (const [aciertos, aprobado] of [
     assert.match(textos(carga), /Finalizando cuestionario\.\.\./);
     assert.doesNotMatch(textos(carga), /No hay resultados disponibles|Finaliza el intento/);
     assert.ok(nodos(carga).some((nodo) => nodo.type === 'ActivityIndicator'));
-    assert.equal(boton(carga, 'Volver a la lección').props.disabled, true);
+    assert.equal(boton(carga, 'Volver a la lección'), undefined);
     const q17 = flujo.obtenerFlujoResultados();
     textos(render());
     textos(render());
