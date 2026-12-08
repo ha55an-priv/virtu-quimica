@@ -221,10 +221,12 @@ test('error de refresco mantiene resultados y permite reintentar únicamente la 
       resultado: presentarResultadoCuestionario(resultadoMock()),
       finalizacionIniciada: true,
       errorRegreso: 'Mock de red',
+      puedeConsultar: true,
     },
     onVolver: () => {},
   });
   assert.match(textos(tree), /5\/5/);
+  assert.equal(boton(tree, 'Consultar resultado oficial'), undefined);
   assert.match(textos(tree), /No se pudo actualizar la lección/);
   assert.equal(boton(tree, 'Volver a la lección').props.disabled, false);
 });

@@ -64,7 +64,7 @@ export function VistaResultadosCuestionario({
           {estado.errorConsulta || estado.avisoConsulta}
         </Text>
       ) : null}
-      {estado.puedeConsultar ? (
+      {!resultado && estado.puedeConsultar ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Consultar resultado oficial"
