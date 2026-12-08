@@ -241,44 +241,123 @@ test('fallo de red no muestra confirmación ni ofrece reenvío o avance', async 
   assert.ok(radios(render()).every((r) => r.props.disabled));
 });
 
-test('cinco respuestas pasan a la pantalla real Q-17 y un único cierre actualiza la lección', async () => {
-  let cierres = 0;
-  const fresco = { id: 27, estadoEstudiante: 'ESTUDIADO' };
+for (const [aciertos, aprobado] of [
+  [4, true],
+  [3, false],
+]) {
+  test(`cinco respuestas muestran carga y resultado oficial ${aciertos}/5 sin cierre manual`, async () => {
+    let cierres = 0,
+      resolver;
+    const pendiente = new Promise((resolve) => {
+      resolver = resolve;
+    });
+    const fresco = { id: 27, estadoEstudiante: aprobado ? 'ESTUDIADO' : 'PENDIENTE' };
+    const { render, flujo } = await preparar({
+      integrado: true,
+      finalizar: (id) => {
+        cierres++;
+        assert.equal(id, 91);
+        return pendiente;
+      },
+      consultarLeccion: async () => fresco,
+    });
+    for (let i = 0; i < 5; i++) {
+      const pregunta = render();
+      assert.ok(textos(pregunta).includes(`Pregunta ${i + 1} de 5`));
+      assert.equal(radios(pregunta).length, 4);
+      radios(pregunta)[0].props.onPress();
+      boton(render(), 'Enviar respuesta').props.onPress();
+      await flujo.enviar();
+      assert.match(textos(render()), /Explicación simulada del servidor/);
+      assert.equal(boton(render(), 'Ver resultados') !== undefined, i === 4);
+      assert.equal(cierres, 0);
+      const avanzar = boton(render(), i === 4 ? 'Ver resultados' : 'Siguiente');
+      avanzar.props.onPress();
+      avanzar.props.onPress();
+    }
+    const onVolver = (leccion) => {
+      recibido = leccion;
+    };
+    let recibido;
+    const carga = render({ onVolver });
+    assert.equal(radios(carga).length, 0);
+    assert.equal(boton(carga, 'Finalizar cuestionario'), undefined);
+    assert.match(textos(carga), /Finalizando cuestionario\.\.\./);
+    assert.doesNotMatch(textos(carga), /No hay resultados disponibles|Finaliza el intento/);
+    assert.ok(nodos(carga).some((nodo) => nodo.type === 'ActivityIndicator'));
+    assert.equal(boton(carga, 'Volver a la lección').props.disabled, true);
+    const q17 = flujo.obtenerFlujoResultados();
+    textos(render());
+    textos(render());
+    assert.equal(flujo.obtenerFlujoResultados(), q17);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(cierres, 1);
+    resolver({
+      intentoId: 91,
+      aciertos,
+      totalPreguntas: 5,
+      calificacion: 6.2,
+      aprobado,
+      retroalimentacion: [
+        {
+          preguntaId: 51,
+          enunciado: 'Detalle oficial de prueba',
+          acerto: false,
+          opcionCorrectaTexto: 'Alternativa oficial de prueba',
+          solucion: 'Explicación oficial de prueba',
+        },
+      ],
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const resultado = render({ onVolver });
+    assert.match(textos(resultado), new RegExp(`${aciertos}/5`));
+    assert.match(textos(resultado), aprobado ? /Aprobado/ : /Reprobado/);
+    assert.match(textos(resultado), /6\.2/);
+    assert.match(textos(resultado), /Respuesta correcta: Alternativa oficial de prueba/);
+    assert.match(textos(resultado), /Explicación oficial de prueba/);
+    assert.doesNotMatch(textos(resultado), /No hay resultados disponibles|Finaliza el intento/);
+    assert.equal(boton(resultado, 'Finalizar cuestionario'), undefined);
+    boton(resultado, 'Volver a la lección').props.onPress();
+    await q17.volverALeccion(onVolver);
+    assert.equal(recibido, fresco);
+    assert.equal(cierres, 1);
+  });
+}
+
+test('finalización automática incierta conserva consulta y salida sin ofrecer otro POST', async () => {
+  let cierres = 0,
+    consultas = 0,
+    salidas = 0;
   const { render, flujo } = await preparar({
     integrado: true,
-    finalizar: async (id) => {
+    cuestionarioId: 8,
+    finalizar: async () => {
       cierres++;
-      return { intentoId: id, aciertos: 4, totalPreguntas: 5, calificacion: 6, aprobado: true };
+      throw Object.assign(new Error('timeout'), { code: 'ECONNABORTED' });
     },
-    consultarLeccion: async () => fresco,
+    consultarHistorial: async () => {
+      consultas++;
+      return null;
+    },
   });
   for (let i = 0; i < 5; i++) {
-    const pregunta = render();
-    assert.ok(textos(pregunta).includes(`Pregunta ${i + 1} de 5`));
-    assert.equal(radios(pregunta).length, 4);
-    radios(pregunta)[0].props.onPress();
-    boton(render(), 'Enviar respuesta').props.onPress();
+    radios(render())[0].props.onPress();
     await flujo.enviar();
-    assert.equal(boton(render(), 'Ver resultados') !== undefined, i === 4);
     boton(render(), i === 4 ? 'Ver resultados' : 'Siguiente').props.onPress();
   }
-  assert.equal(radios(render()).length, 0);
-  assert.ok(boton(render(), 'Finalizar cuestionario'));
-  assert.equal(cierres, 0);
-  const cerrar = boton(render(), 'Finalizar cuestionario');
-  cerrar.props.onPress();
-  cerrar.props.onPress();
-  await flujo.obtenerFlujoResultados().finalizar();
+  await new Promise((resolve) => setImmediate(resolve));
+  const props = { onSalir: () => salidas++ };
+  const tree = render(props);
+  assert.match(textos(tree), /No se enviará otra finalización/);
+  assert.doesNotMatch(textos(tree), /0\/5|Aprobado|Reprobado/);
+  assert.equal(boton(tree, 'Finalizar cuestionario'), undefined);
+  boton(tree, 'Consultar resultado oficial').props.onPress();
+  await flujo.obtenerFlujoResultados().consultarResultadoOficial();
+  assert.match(textos(render(props)), /no confirma su estado remoto/);
+  boton(render(props), 'Salir del cuestionario').props.onPress();
   assert.equal(cierres, 1);
-  assert.match(textos(render()), /4\/5/);
-  assert.match(textos(render()), /Aprobado/);
-  let recibido;
-  const onVolver = (leccion) => {
-    recibido = leccion;
-  };
-  boton(render({ onVolver }), 'Volver a la lección').props.onPress();
-  await flujo.obtenerFlujoResultados().volverALeccion(onVolver);
-  assert.equal(recibido, fresco);
+  assert.equal(consultas, 1);
+  assert.equal(salidas, 1);
 });
 
 test('si no llega corrección muestra confirmación sin inventar correcto o incorrecto', async () => {

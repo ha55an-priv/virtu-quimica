@@ -122,9 +122,11 @@ test('carga de finalización deshabilita acciones y anuncia actividad', () => {
     onVolver: () => {},
   });
   assert.ok(nodos(tree).some((nodo) => nodo.type === 'ActivityIndicator'));
-  assert.equal(boton(tree, 'Finalizar cuestionario').props.disabled, true);
+  assert.match(textos(tree), /Finalizando cuestionario\.\.\./);
+  assert.doesNotMatch(textos(tree), /No hay resultados disponibles|Finaliza el intento/);
+  assert.equal(boton(tree, 'Finalizar cuestionario'), undefined);
   assert.equal(boton(tree, 'Volver a la lección').props.disabled, true);
-  assert.equal(boton(tree, 'Finalizar cuestionario').props.accessibilityState.busy, true);
+  assert.equal(boton(tree, 'Volver a la lección').props.accessibilityState.busy, true);
 });
 
 test('la vista conserva la retroalimentación y advierte una aprobación contradictoria', async () => {
@@ -151,12 +153,13 @@ test('la vista conserva la retroalimentación y advierte una aprobación contrad
   assert.match(textos(tree), /Solución mock/);
 });
 
-test('doble pulsación real del handler del botón genera un único POST simulado', async () => {
+test('BUG-01: cierre explícito de intento vencido conserva protección frente a doble pulsación', async () => {
   const [, { crearFlujoResultadosCuestionario }] = await modulos;
   let envios = 0;
   const flujo = crearFlujoResultadosCuestionario({
     intentoId: 3,
     leccionId: 4,
+    vencido: true,
     finalizar: async () => {
       envios++;
       return resultadoMock();
